@@ -42,8 +42,11 @@ def main() -> None:
     sh(["uv", "run", "pruneagent", "data", "--model", MODEL])
     with open("data_cache/manifest.json") as f:
         rebuilt = json.load(f)["entries"]
-    if any(rebuilt[k]["sha256"] != committed.get(k, {}).get("sha256") for k in rebuilt if k.endswith("-base")):
-        sys.exit("Data cache on the VM differs from the committed manifest")
+    # compare what the manifest records; `data` also builds entries no measurement here uses (e.g. the Wanda-sp
+    # reference calibration for 1.7B), which have nothing to compare with
+    differ = [k for k in committed if k in rebuilt and rebuilt[k]["sha256"] != committed[k]["sha256"]]
+    if differ:
+        sys.exit(f"Data cache on the VM differs from the committed manifest: {differ}")
 
     git_ref = subprocess.run(["git", "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
     combined = {"git_ref": git_ref, "files": {}}
