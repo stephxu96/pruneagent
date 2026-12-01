@@ -8,19 +8,19 @@
   "machine": "macOS-15.6.1-arm64-arm-64bit",
   "torch": "2.15.0",
   "transformers": "5.23.0",
-  "created_at": "2026-11-19T23:24:44+00:00",
+  "created_at": "2026-11-22T04:30:34+00:00",
   "probe_samples": 8,
   "probe_calib": "c4_calib__qwen3-1.7b-base",
   "scores": {
+    "dtype": "float16",
+    "calib_sha256": "258ae6ab927cceb2b3ccf1517e6aad79d04d44af922851a49e81f2cdcb77fd4d",
+    "device": "mps",
     "model": "Qwen/Qwen3-1.7B-Base",
     "revision": "ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
-    "device": "mps",
-    "dtype": "float16",
-    "calib": "c4_calib__qwen3-1.7b-base",
-    "calib_sha256": "258ae6ab927cceb2b3ccf1517e6aad79d04d44af922851a49e81f2cdcb77fd4d"
+    "calib": "c4_calib__qwen3-1.7b-base"
   },
-  "capture_seconds": 17.74,
-  "probe_seconds": 56.98,
+  "capture_seconds": 18.52,
+  "probe_seconds": 59.82,
   "table": {
     "0": {
       "layer": 0,
