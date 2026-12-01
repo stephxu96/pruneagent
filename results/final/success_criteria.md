@@ -19,7 +19,7 @@ Final run: Qwen3-1.7B made 20% smaller (memory limit 2,752.9 MB), run `20261122-
 | 7 question sets (accuracy, weighted by questions, 18,904 questions) | 57.9% | 45.2% | **45.5%** |
 | General-knowledge test, MMLU (14,042 questions; guessing scores 25%) | 60.6% | 22.9% | 23.1% |
 
-All three models were scored on the same Mac. The original's score matches its earlier Colab T4 score (57.9%) to within 0.1 points on every set.
+All three models were scored on the same Mac. The original's score matches its earlier Colab T4 score (57.9% overall; every set within 0.4 points).
 
 ## S2: better than FLAP, faster than the original
 
