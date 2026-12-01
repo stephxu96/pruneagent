@@ -277,7 +277,7 @@ export function RunPage({ id, start = 0 }: { id: string; start?: number }) {
                   <li key={c.id} className={round.chosen === c.id ? "chosen" : ""}>
                     <div className="idea-what">
                       {round.chosen === c.id && <span className="badge kept">kept</span>}
-                      Idea {c.id + 1}: {changesText(c.changes)}
+                      Idea {c.id + 1}: {changesText(c.changes, run.shape)}
                     </div>
                     <div className="idea-numbers">
                       {c.error != null ? <>saves {mb(c.freed_mb)}, quality {c.rise != null ? (c.rise <= 0 ? "no worse" : `${pct(c.rise, 1)} worse this step`) : ""}</> : "not tested"}

@@ -22,7 +22,7 @@ export function PathChart({ run, upTo }: { run: RunDetail; upTo: number }) {
       all.push({
         x: saved(c.size_mb),
         y: qualityLoss(c.error, base),
-        label: `Round ${r.round}: ${changesText(c.changes)}. Would save ${mb(saved(c.size_mb))} in all, quality ${lossText(qualityLoss(c.error, base))}.`,
+        label: `Round ${r.round}: ${changesText(c.changes, run.shape)}. Would save ${mb(saved(c.size_mb))} in all, quality ${lossText(qualityLoss(c.error, base))}.`,
         kept: r.chosen === c.id,
         round: r.round,
       });

@@ -2,11 +2,20 @@ import { describe, expect, it } from "vitest";
 import { changedLayers, changesText, duration, durationRange, lossText, qualityLoss, recommendedSearch, timeLeftText } from "./lib";
 
 describe("plain-language wording", () => {
-  it("groups changes by kind and counts layers from 1", () => {
-    expect(changesText([{ layer: 2, strategy: "narrow_mlp" }, { layer: 3, strategy: "narrow_mlp" }])).toBe("remove neurons from layers 2, 3");
-    expect(changesText([{ layer: 13, strategy: "drop_layer" }])).toBe("remove layer 13 entirely");
-    expect(changesText([{ layer: 4, strategy: "remove_attention_group" }, { layer: 22, strategy: "narrow_mlp" }])).toBe(
-      "remove an attention unit from layer 4; remove neurons from layer 22",
+  it("says exactly what each cut removes, grouped by kind, layers counted from 0", () => {
+    const shape = { mlp_full: 6144, groups_full: 8, mlp_step: 640 };
+    expect(changesText([{ layer: 2, strategy: "narrow_mlp" }, { layer: 3, strategy: "narrow_mlp" }], shape)).toBe(
+      "remove 640 of 6,144 neurons each from layers 2, 3",
+    );
+    expect(changesText([{ layer: 13, strategy: "drop_layer" }], shape)).toBe("remove layer 13 entirely");
+    expect(changesText([{ layer: 4, strategy: "remove_attention_group" }, { layer: 22, strategy: "narrow_mlp" }], shape)).toBe(
+      "remove 1 of 8 attention units from layer 4; remove 640 of 6,144 neurons from layer 22",
+    );
+    expect(changesText([{ layer: 5, strategy: "remove_attention_group" }, { layer: 5, strategy: "remove_attention_group" }], shape)).toBe(
+      "remove 2 of 8 attention units from layer 5",
+    );
+    expect(changesText([{ layer: 1, strategy: "narrow_mlp" }, { layer: 1, strategy: "narrow_mlp" }, { layer: 2, strategy: "narrow_mlp" }], shape)).toBe(
+      "remove 1,280 of 6,144 neurons from layer 1; remove 640 of 6,144 neurons from layer 2",
     );
   });
 

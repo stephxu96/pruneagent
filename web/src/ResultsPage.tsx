@@ -12,11 +12,14 @@ const COLS: { key: Method; name: string }[] = [
   { key: "flap", name: "Standard method (FLAP)" },
 ];
 
-const CUT_NAMES: Record<string, string> = {
-  narrow_mlp: "Remove neurons from a layer",
-  remove_attention_group: "Remove an attention unit",
-  drop_layer: "Remove a whole layer",
-};
+const CUT_KINDS = ["narrow_mlp", "remove_attention_group", "drop_layer"];
+function cutName(kind: string, shape: FinalRun["shape"]): string {
+  if (kind === "narrow_mlp")
+    return shape ? `Remove ${shape.mlp_step!.toLocaleString()} of a layer's ${shape.mlp_full.toLocaleString()} neurons` : "Remove neurons from a layer";
+  if (kind === "remove_attention_group") return shape ? `Remove 1 of a layer's ${shape.groups_full} attention units` : "Remove an attention unit";
+  if (kind === "drop_layer") return "Remove a whole layer";
+  return kind;
+}
 
 // lower or higher is better; which of PruneAgent and FLAP wins, or a tie when the gap is within measurement noise
 type Better = "agent" | "flap" | "tie";
@@ -201,7 +204,7 @@ function Speed({ run }: { run: FinalRun }) {
 
 function HowItCut({ run }: { run: FinalRun }) {
   const c = run.choices;
-  const kinds = Object.keys(CUT_NAMES).filter((k) => c.proposed[k] || c.kept[k]);
+  const kinds = CUT_KINDS.filter((k) => c.proposed[k] || c.kept[k]);
   const minutes = (Date.parse(run.ended) - Date.parse(run.started)) / 60000;
   const o = c.outcomes;
   return (
@@ -220,7 +223,7 @@ function HowItCut({ run }: { run: FinalRun }) {
         <thead><tr><th>Kind of cut</th><th>Proposed</th><th>Kept</th></tr></thead>
         <tbody>
           {kinds.map((k) => (
-            <tr key={k}><td>{CUT_NAMES[k]}</td><td>{c.proposed[k] ?? 0}</td><td>{c.kept[k] ?? 0}</td></tr>
+            <tr key={k}><td>{cutName(k, run.shape)}</td><td>{c.proposed[k] ?? 0}</td><td>{c.kept[k] ?? 0}</td></tr>
           ))}
         </tbody>
       </table>
