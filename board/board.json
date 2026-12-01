@@ -1002,8 +1002,8 @@
       ],
       "done_when": "Measurement per method per machine",
       "gpu": "M4 + T4",
-      "status": "todo",
-      "notes": ""
+      "status": "doing",
+      "notes": "[2026-11-30] Started 2026-11-30: original model, agent and FLAP at the same size from the final run (20261122-1608), each measured twice (scripts/final_speed_session.sh). Colab T4 first; Mac M4 after Steph finishes recording the demo (a Mac measurement during recording would slow both). Final gate (G4) removed from the board at Steph's request."
     },
     {
       "id": "4.6",
@@ -1047,50 +1047,12 @@
       "notes": ""
     },
     {
-      "id": "G4",
-      "type": "gate",
-      "phase": 4,
-      "title": "Final gate",
-      "owner": "Steph",
-      "deps": [
-        "4.1",
-        "4.2",
-        "4.3",
-        "4.4",
-        "4.5",
-        "4.6",
-        "4.7",
-        "3.8",
-        "3.9",
-        "3.10",
-        "3.11",
-        "3.12",
-        "3.13",
-        "3.14"
-      ],
-      "done_when": "All checks decided: go or fallback applied",
-      "gpu": "",
-      "status": "todo",
-      "notes": "",
-      "checks": [
-        {
-          "label": "Report reproduces from the README",
-          "go_if": "Fresh clone gives the same tables",
-          "fallback": "Fix README before submitting",
-          "result": "pending",
-          "observed": ""
-        }
-      ]
-    },
-    {
       "id": "5.1",
       "type": "task",
       "phase": 5,
       "title": "Optional: one-time 8-/4-bit weight quantization of the final model; same checks on M4 and T4",
       "owner": "Coding agent",
-      "deps": [
-        "G4"
-      ],
+      "deps": [],
       "done_when": "Test perplexity, memory, tokens/s recorded",
       "gpu": "M4 + T4",
       "status": "todo",
