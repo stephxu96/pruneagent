@@ -1,9 +1,10 @@
 """Memory and tokens/s of one method from the final 1.7B run (task 4.5): the original model, the agent's model or
 Baseline: FLAP at the same size, measured with the speed meter (pruneagent.speed.measure).
 
-    uv run python scripts/final_speed.py <device> <unpruned|agent|flap> <tag>
+    uv run python scripts/final_speed.py <device> <unpruned|agent|flap> <tag> [plan file]
 
-The agent's model is rebuilt from its plan (plans/final_agent_qwen3-1.7b.json, copied from the run's saved model)
+The agent's model is rebuilt from its plan (default plans/final_agent_qwen3-1.7b.json, the 20% run; the 10% run is
+plans/final_agent_qwen3-1.7b_10pct.json)
 and FLAP is cut to the same size as in the run's checks (baselines.flap_target_bytes), both from the pruning
 scores on the C4 calibration passages (cached per device, computed if missing). The unpruned model is dropped
 from memory before measuring, so peak memory is the measured model's own. One method per process; writes
@@ -28,7 +29,7 @@ OUT = Path("results/final_speed")
 
 def main() -> None:
     device, method, tag = sys.argv[1:4]
-    spec = json.loads(PLAN.read_text())
+    spec = json.loads((Path(sys.argv[4]) if len(sys.argv) > 4 else PLAN).read_text())
     revision = d.read_manifest()["entries"][d.wikitext_name("validation", MODEL)]["tokenizer"]["revision"]
     dense = ev.load_model(MODEL, revision, DTYPE, device)
     extra = {}
