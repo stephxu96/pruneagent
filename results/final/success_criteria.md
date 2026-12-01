@@ -19,12 +19,14 @@ Final run: Qwen3-1.7B made 20% smaller (memory limit 2,752.9 MB), run `20261122-
 | 7 question sets (accuracy, weighted by questions, 18,904 questions) | 57.9% | 45.2% | **45.5%** |
 | General-knowledge test, MMLU (14,042 questions; guessing scores 25%) | 60.6% | 22.9% | 23.1% |
 
+**General knowledge collapses for both cut models, as expected.** On MMLU both score at guessing level (22.9% and 23.1%, against 60.6% for the original). Cutting a model this much without retraining loses this kind of knowledge, and getting it back needs fine-tuning after the cut. That is why text-prediction error (perplexity) is the main quality measure here.
+
 All three models were scored on the same Mac. The original's score matches its earlier Colab T4 score (57.9% overall; every set within 0.4 points).
 
 ## S2: better than FLAP, faster than the original
 
 - **Text prediction: better.** On the Wikipedia test text the agent's model is about half as far off as FLAP (14.95 vs 28.31). On web text, which neither method was tuned on, it is still ahead (19.92 vs 22.14).
-- **Questions: not better.** 45.2% vs 45.5% on the 7 sets is within measurement noise (about ±0.5 points). The agent leads on arc_easy and arc_challenge, FLAP on winogrande (54.2% vs 58.7%) and boolq. On MMLU both cut models score at guessing level.
+- **Questions: not better.** 45.2% vs 45.5% on the 7 sets is within measurement noise (about ±0.5 points). The agent leads on arc_easy and arc_challenge, FLAP on winogrande (54.2% vs 58.7%) and boolq. On MMLU both cut models score at guessing level, as expected without retraining (see S1).
 - **Speed: faster than the original on both machines.** Writing new text, one request at a time:
 
 | | Original | Agent | FLAP, same size |
