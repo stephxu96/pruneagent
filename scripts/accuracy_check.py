@@ -1,10 +1,12 @@
 """Multiple-choice accuracy of a finished run's final plan against Baseline: FLAP at the same size (the memory
 limit, or the model's own size if the run ended over it).
 
-    scripts/mac_gpu.sh uv run python scripts/accuracy_check.py runs/<run-id>
+    scripts/mac_gpu.sh uv run python scripts/accuracy_check.py runs/<run-id> [--with-original]
 
 Same models as scripts/heldout_check.py (the run's final plan, and FLAP cut to the run's memory limit with the same
-C4 scores), scored on the seven question sets in pruneagent.mc. Writes <run-dir>/accuracy.json after each model.
+C4 scores), scored on the seven question sets in pruneagent.mc. `--with-original` also scores the unpruned model on
+the same machine (started by hand; not part of the check after every run). Writes <run-dir>/accuracy.json after each
+model; a restart skips models already scored.
 """
 
 import json
@@ -29,6 +31,7 @@ def flap(dense, scores, limit_bytes):
 
 def main() -> None:
     run_dir = Path(sys.argv[1])
+    with_original = "--with-original" in sys.argv[2:]
     store = runstore.RunStore(run_dir)
     setup = Setup.load(run_dir)
     con = sqlite3.connect(run_dir / "run.sqlite")
@@ -64,6 +67,8 @@ def main() -> None:
         "agent": lambda: (pruner.prune(dense, final.plan, scores), final.weight_bytes),
         "Baseline: FLAP": lambda: flap(dense, scores, target),
     }
+    if with_original:
+        builders["unpruned"] = lambda: (dense, sum(p.numel() * p.element_size() for p in dense.parameters()))
     for name, build in builders.items():
         if name in record["results"]:
             continue  # resume
@@ -77,8 +82,9 @@ def main() -> None:
             flush=True,
         )
         out_path.write_text(json.dumps(record, indent=2) + "\n")
-        del model
-        ev.free_memory(device)  # before the next model is built: otherwise both stay in memory
+        if model is not dense:
+            del model
+            ev.free_memory(device)  # before the next model is built: otherwise both stay in memory
 
 
 if __name__ == "__main__":
