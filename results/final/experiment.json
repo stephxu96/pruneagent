@@ -1,9 +1,11 @@
 {
-  "about": "The final experiment shown on the app's Results page (src/pruneagent/service/views.py final_results). Numbers come from each run's files and results/final_speed/; only the list of runs and the criteria verdicts live here. Keep the verdicts in step with results/final/success_criteria.md.",
+  "about": "The final experiment shown on the app's Results page (src/pruneagent/service/views.py final_results). Numbers come from each run's files and results/final_speed/; only the list of runs and the criteria verdicts live here. Keep the verdicts in step with results/final/success_criteria.md. criteria_run: the run the verdicts are scored on.",
   "model": "Qwen/Qwen3-1.7B-Base",
   "runs": [
+    "20261201-1619-qwen3-1.7b-codex",
     "20261122-1608-qwen3-1.7b-codex"
   ],
+  "criteria_run": "20261122-1608-qwen3-1.7b-codex",
   "criteria": [
     {
       "id": "S1",

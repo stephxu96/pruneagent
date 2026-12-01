@@ -69,6 +69,10 @@ export function ResultsPage() {
       {data.criteria.length > 0 && (
         <section>
           <h2>Success criteria</h2>
+          {(() => {
+            const on = data.runs.find((r) => r.id === data.criteria_run);
+            return on ? <p className="muted">Scored on the {pct(on.cut)} cut.</p> : null;
+          })()}
           <table className="table criteria">
             <tbody>
               {data.criteria.map((c) => (
@@ -85,6 +89,28 @@ export function ResultsPage() {
       <p className="note">
         Replay this run, round by round: <a href={`#/run/${run.id}`}>open the run →</a>
       </p>
+    </div>
+  );
+}
+
+// The general-knowledge note (CLAUDE.md: say the drop is expected without retraining, and lead with perplexity).
+// Its wording follows the measured numbers, so it is right for every cut.
+function KnowledgeNote({ m }: { m: FinalRun["models"] }) {
+  const a = m.agent.knowledge, f = m.flap.knowledge, o = m.original.knowledge;
+  if (!a || !f || !o) return null;
+  const guessing = Math.max(a.acc, f.acc) < 0.28; // within 3 points of the 25% that guessing scores
+  const textBetter = errorWinner(m.agent.wiki_error, m.flap.wiki_error) === "agent"
+    && errorWinner(m.agent.web_error, m.flap.web_error) === "agent";
+  return (
+    <div className="callout">
+      <b>
+        {guessing
+          ? "General knowledge drops to guessing level for both cut models, and that is expected."
+          : `General knowledge drops for both cut models (${pct(a.acc, 1)} and ${pct(f.acc, 1)}, against ${pct(o.acc, 1)} for the original), and that is expected.`}
+      </b>{" "}
+      A model cut without retraining loses this kind of knowledge; getting it back needs fine-tuning after the cut. That
+      is why text-prediction error is the main quality measure here.
+      {textBetter && " On it, PruneAgent's model is clearly better than FLAP's at the same size."}
     </div>
   );
 }
@@ -130,12 +156,13 @@ function Quality({ run }: { run: FinalRun }) {
           ))}
         </tbody>
       </table>
-      <div className="callout">
-        <b>General knowledge drops to guessing level for both cut models, and that is expected.</b> A model cut this
-        much without retraining loses this kind of knowledge; getting it back needs fine-tuning after the cut. That is
-        why text-prediction error is the main quality measure here. On it, PruneAgent's model is clearly better than
-        FLAP's at the same size.
-      </div>
+      {m.original.reused && (
+        <p className="note">
+          The original's {[m.original.reused.questions && "question-set", m.original.reused.knowledge && "general-knowledge"].filter(Boolean).join(" and ")} scores
+          come from the same original model, checked once with the {pct(Object.values(m.original.reused)[0]!)} cut.
+        </p>
+      )}
+      <KnowledgeNote m={m} />
       {sets.length > 0 && (
         <details className="sets">
           <summary>Each question set</summary>

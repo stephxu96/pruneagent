@@ -1,0 +1,55 @@
+{
+  "method": "unpruned",
+  "run": "20261201-1619-qwen3-1.7b-codex",
+  "model": "Qwen/Qwen3-1.7B-Base",
+  "revision": "ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+  "device": "cuda",
+  "dtype": "float16",
+  "machine": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "torch": "2.15.0",
+  "transformers": "5.23.0",
+  "created_at": "2026-12-01T23:15:35+00:00",
+  "prompt": "first 512 tokens of wikitext2_validation__qwen3-1.7b-base",
+  "device_name": "Tesla T4",
+  "settings": {
+    "prompt_len": 512,
+    "batch": 1,
+    "gen": 128,
+    "decode_steps": 127,
+    "repeats": 5,
+    "warmup": 3,
+    "seed": 0,
+    "decoding": "greedy, key/value cache"
+  },
+  "parameters": 1720574976,
+  "weight_bytes": 3441150464,
+  "generated_tokens": 128,
+  "prefill_tok_s": {
+    "median": 5807.658407145391,
+    "min": 5687.925164762837,
+    "max": 6009.772618023642,
+    "spread": 0.05541776576680605,
+    "runs": [
+      6009.772618023642,
+      5807.658407145391,
+      5811.4546631744315,
+      5707.4691742895475,
+      5687.925164762837
+    ]
+  },
+  "decode_tok_s": {
+    "median": 24.05822411365424,
+    "min": 21.76914559634736,
+    "max": 24.82692175407336,
+    "spread": 0.12709899713630815,
+    "runs": [
+      21.76914559634736,
+      24.82692175407336,
+      24.05822411365424,
+      22.21025643588017,
+      24.639927767186414
+    ]
+  },
+  "peak_memory_bytes": 3534519296,
+  "peak_memory_method": "torch.cuda.max_memory_allocated (tensors only)"
+}

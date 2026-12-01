@@ -339,8 +339,21 @@ def final_results(root: Path, experiment_file: Path, speed_dir: Path) -> dict | 
             "choices": _choices(store),
             "shape": _shape(store),
         })
+    # the original model is the same in every run of one model: a check a run skipped for it is taken from another
+    # listed run, and the page says which
+    for r in runs:
+        o = r["models"]["original"]
+        for field in ("questions", "knowledge"):
+            if o[field] is None:
+                donor = next((x for x in runs if x is not r and x["model"] == r["model"]
+                              and x["models"]["original"][field] is not None), None)
+                if donor:
+                    o[field] = donor["models"]["original"][field]
+                    if field == "questions":
+                        o["sets"] = donor["models"]["original"]["sets"]
+                    o.setdefault("reused", {})[field] = donor["cut"]  # the cut of the run it came from
     return {"model": exp.get("model"), "runs": sorted(runs, key=lambda r: r["cut"] or 0),
-            "criteria": exp.get("criteria", [])}
+            "criteria": exp.get("criteria", []), "criteria_run": exp.get("criteria_run")}
 
 
 def removal_order(root: Path, run_id: str) -> dict | None:
