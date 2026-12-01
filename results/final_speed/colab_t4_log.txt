@@ -1,0 +1,486 @@
+[job] creating T4 session pa-t4-finalspeed
+[colab] Creating session 'pa-t4-finalspeed'...
+[colab] Session READY.
+$ git clone -q --branch main https://github.com/stephxu96/pruneagent.git pruneagent
+$ /usr/bin/python3 -m pip install -q uv
+$ uv sync --locked
+Using CPython 3.12.3 interpreter at: /usr/bin/python3.12
+Creating virtual environment at: .venv
+Resolved 146 packages in 1ms
+   Building pruneagent @ file:///content/pruneagent
+Downloading torch (514.2MiB)
+Downloading nvidia-cudnn-cu13 (495.1MiB)
+Downloading triton (272.4MiB)
+Downloading nvidia-cusolver (217.4MiB)
+Downloading nvidia-cufft (208.1MiB)
+Downloading nvidia-cusparse (144.0MiB)
+Downloading nvidia-nvshmem-cu13 (129.1MiB)
+Downloading nvidia-nccl-cu13 (206.0MiB)
+Downloading hf-xet (4.1MiB)
+Downloading nvidia-cuda-cccl (3.9MiB)
+Downloading nvidia-cuda-nvrtc (44.8MiB)
+Downloading tokenizers (3.2MiB)
+Downloading scipy (33.7MiB)
+Downloading nvidia-cublas (386.1MiB)
+Downloading pandas (11.5MiB)
+Downloading nvidia-cuda-cupti (11.4MiB)
+Downloading aiohttp (1.8MiB)
+Downloading networkx (2.0MiB)
+Downloading numpy (15.0MiB)
+Downloading nltk (1.6MiB)
+Downloading pydantic-core (2.2MiB)
+Downloading ruff (10.1MiB)
+Downloading transformers (12.7MiB)
+Downloading nvidia-cuda-runtime (2.2MiB)
+Downloading scikit-learn (8.7MiB)
+Downloading sympy (6.0MiB)
+Downloading zstandard (5.3MiB)
+Downloading pyarrow (52.5MiB)
+Downloading nvidia-cusparselt-cu13 (162.3MiB)
+Downloading nvidia-nvjitlink (44.5MiB)
+Downloading lxml (5.0MiB)
+Downloading nvidia-cufile (1.3MiB)
+Downloading pygments (1.2MiB)
+Downloading cuda-bindings (8.0MiB)
+Downloading lm-eval (8.7MiB)
+ Downloaded pygments
+ Downloaded nvidia-cufile
+ Downloaded nltk
+ Downloaded aiohttp
+ Downloaded networkx
+ Downloaded pydantic-core
+   Building sqlitedict==2.1.0
+   Building word2number==1.1
+ Downloaded nvidia-cuda-runtime
+   Building rouge-score==0.1.2
+ Downloaded tokenizers
+ Downloaded nvidia-cuda-cccl
+ Downloaded hf-xet
+ Downloaded zstandard
+ Downloaded lxml
+ Downloaded sympy
+      Built sqlitedict==2.1.0
+      Built word2number==1.1
+      Built pruneagent @ file:///content/pruneagent
+      Built rouge-score==0.1.2
+ Downloaded cuda-bindings
+ Downloaded scikit-learn
+ Downloaded lm-eval
+ Downloaded ruff
+ Downloaded pandas
+ Downloaded nvidia-cuda-cupti
+ Downloaded transformers
+ Downloaded numpy
+ Downloaded scipy
+ Downloaded nvidia-cuda-nvrtc
+ Downloaded nvidia-nvjitlink
+ Downloaded pyarrow
+ Downloaded nvidia-nvshmem-cu13
+ Downloaded nvidia-cusparse
+ Downloaded nvidia-cusparselt-cu13
+ Downloaded nvidia-nccl-cu13
+ Downloaded nvidia-cufft
+ Downloaded nvidia-cusolver
+ Downloaded triton
+ Downloaded nvidia-cublas
+ Downloaded nvidia-cudnn-cu13
+ Downloaded torch
+Prepared 133 packages in 1m 43s
+Installed 133 packages in 984ms
+ + absl-py==2.5.1
+ + accelerate==1.16.0
+ + aiohappyeyeballs==2.7.1
+ + aiohttp==3.14.5
+ + aiosignal==1.4.0
+ + annotated-doc==0.0.6
+ + annotated-types==0.8.0
+ + anyio==4.16.0
+ + attrs==26.1.0
+ + certifi==2026.10.23
+ + chardet==6.0.0.post1
+ + charset-normalizer==3.5.2
+ + click==8.5.1
+ + cloudpickle==3.1.2
+ + colorama==0.4.6
+ + cuda-bindings==13.5.0
+ + cuda-pathfinder==1.9.0
+ + cuda-toolkit==13.2.2
+ + dataproperty==1.1.1
+ + datasets==5.2.0
+ + defusedxml==0.7.1
+ + dill==0.4.1
+ + distro==1.9.0
+ + evaluate==0.4.6
+ + filelock==4.2.10
+ + frozenlist==1.8.0
+ + fsspec==2026.9.0
+ + h11==0.16.0
+ + hf-xet==1.8.0
+ + httpcore==1.0.9
+ + httpcore2==2.16.2
+ + httpx==0.28.1
+ + httpx2==2.16.2
+ + huggingface-hub==2.4.0
+ + idna==3.20
+ + iniconfig==2.3.1
+ + jinja2==3.1.6
+ + joblib==1.6.0
+ + jsonpatch==1.47
+ + jsonpointer==3.12
+ + langchain-core==1.8.1
+ + langchain-protocol==0.0.21
+ + langgraph==1.2.22
+ + langgraph-checkpoint==4.3.2
+ + langgraph-prebuilt==1.1.2
+ + langgraph-sdk==0.4.14
+ + langsmith==0.14.17
+ + lm-eval==0.4.13
+ + lxml==6.1.3
+ + markdown-it-py==4.3.0
+ + markupsafe==3.0.4
+ + mbstrdecoder==1.1.5
+ + mdurl==0.1.2
+ + more-itertools==11.2.1
+ + mpmath==1.3.0
+ + multidict==7.2.1
+ + multiprocess==0.70.19
+ + narwhals==2.28.0
+ + networkx==3.7
+ + nltk==3.10.4
+ + numpy==2.5.5
+ + nvidia-cublas==13.4.1.3
+ + nvidia-cuda-cccl==13.3.5.0.6
+ + nvidia-cuda-cupti==13.2.86
+ + nvidia-cuda-nvrtc==13.2.86
+ + nvidia-cuda-runtime==13.2.86
+ + nvidia-cudnn-cu13==9.26.0.51
+ + nvidia-cufft==12.2.0.57
+ + nvidia-cufile==1.17.1.22
+ + nvidia-cusolver==12.2.0.11
+ + nvidia-cusparse==12.7.10.12
+ + nvidia-cusparselt-cu13==0.8.1
+ + nvidia-nccl-cu13==2.30.7
+ + nvidia-nvjitlink==13.5.37
+ + nvidia-nvshmem-cu13==3.7.2
+ + nvidia-nvtx==13.2.86
+ + orjson==3.13.0
+ + ormsgpack==1.13.1
+ + packaging==26.3
+ + pandas==3.1.1
+ + pathvalidate==3.3.1
+ + pluggy==1.7.0
+ + portalocker==4.4.2
+ + propcache==0.5.4
+ + pruneagent==0.1.0 (from file:///content/pruneagent)
+ + psutil==7.2.2
+ + pyarrow==26.0.1
+ + pydantic==2.14.3
+ + pydantic-core==2.50.4
+ + pygments==2.21.0
+ + pytablewriter==1.2.1
+ + pytest==9.2.0
+ + python-dateutil==2.9.0.post0
+ + pytz==2026.6
+ + pyyaml==6.0.3
+ + regex==2026.11.15
+ + requests==2.34.2
+ + requests-toolbelt==1.0.0
+ + rich==15.0.0
+ + rouge-score==0.1.2
+ + ruff==0.17.5
+ + sacrebleu==2.6.0
+ + safetensors==0.8.0
+ + scikit-learn==1.9.1
+ + scipy==1.18.1
+ + setuptools==84.2.1
+ + shellingham==1.5.4
+ + six==1.17.0
+ + sniffio==1.3.1
+ + sqlitedict==2.1.0
+ + sympy==1.14.0
+ + tabledata==1.3.5
+ + tabulate==0.10.0
+ + tcolorpy==0.1.7
+ + tenacity==9.2.1
+ + threadpoolctl==3.8.0
+ + tokenizers==0.23.3
+ + torch==2.15.0
+ + tqdm==4.70.1
+ + transformers==5.23.0
+ + triton==3.9.0
+ + truststore==0.10.5
+ + typepy==1.3.5
+ + typer==0.29.1
+ + typing-extensions==4.16.0
+ + typing-inspection==0.4.5
+ + urllib3==2.8.0
+ + uuid-utils==0.19.0
+ + websockets==17.4
+ + word2number==1.1
+ + xxhash==4.1.0
+ + yarl==1.25.1
+ + zstandard==0.25.0
+$ nvidia-smi --query-gpu=name,memory.total,clocks.max.sm,clocks.max.mem --format=csv,noheader
+Tesla T4, 15360 MiB, 1590 MHz, 5001 MHz
+$ uv run pruneagent data --model Qwen/Qwen3-1.7B-Base
+Tokenizer Qwen/Qwen3-1.7B-Base@ea980cb0
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+C4 shard en/c4-train.00000-of-01024.json.gz@1588ec45 (first run downloads ~300 MB)
+
+Generating train split: 0 examples [00:00, ? examples/s]
+Generating train split: 4435 examples [00:00, 39186.47 examples/s]
+Generating train split: 9178 examples [00:00, 43114.78 examples/s]
+Generating train split: 18137 examples [00:00, 43764.11 examples/s]
+Generating train split: 22590 examples [00:00, 41823.17 examples/s]
+Generating train split: 27276 examples [00:00, 42725.43 examples/s]
+Generating train split: 36862 examples [00:00, 46511.59 examples/s]
+Generating train split: 45854 examples [00:01, 46212.33 examples/s]
+Generating train split: 55073 examples [00:01, 43983.92 examples/s]
+Generating train split: 59531 examples [00:01, 42951.12 examples/s]
+Generating train split: 64140 examples [00:01, 40860.16 examples/s]
+Generating train split: 68750 examples [00:01, 41832.97 examples/s]
+Generating train split: 73387 examples [00:01, 40217.12 examples/s]
+Generating train split: 77743 examples [00:01, 39704.42 examples/s]
+Generating train split: 82339 examples [00:01, 40519.50 examples/s]
+Generating train split: 86966 examples [00:02, 40148.11 examples/s]
+Generating train split: 91398 examples [00:02, 40746.75 examples/s]
+Generating train split: 95787 examples [00:02, 39718.75 examples/s]
+Generating train split: 100344 examples [00:02, 40512.10 examples/s]
+Generating train split: 104859 examples [00:02, 40672.77 examples/s]
+Generating train split: 113857 examples [00:02, 43408.64 examples/s]
+Generating train split: 122789 examples [00:02, 44286.21 examples/s]
+Generating train split: 127363 examples [00:02, 44569.63 examples/s]
+Generating train split: 132051 examples [00:03, 40360.39 examples/s]
+Generating train split: 136630 examples [00:03, 40869.80 examples/s]
+Generating train split: 141177 examples [00:03, 40921.98 examples/s]
+Generating train split: 145869 examples [00:03, 42395.31 examples/s]
+Generating train split: 150440 examples [00:03, 35740.91 examples/s]
+Generating train split: 154999 examples [00:03, 34915.70 examples/s]
+Generating train split: 164342 examples [00:03, 39629.27 examples/s]
+Generating train split: 168803 examples [00:04, 40645.66 examples/s]
+Generating train split: 173282 examples [00:04, 41384.39 examples/s]
+Generating train split: 177746 examples [00:04, 16541.29 examples/s]
+Generating train split: 182003 examples [00:04, 19642.77 examples/s]
+Generating train split: 186637 examples [00:05, 23249.19 examples/s]
+Generating train split: 191256 examples [00:05, 26744.55 examples/s]
+Generating train split: 195882 examples [00:05, 30207.53 examples/s]
+Generating train split: 200508 examples [00:05, 33322.40 examples/s]
+Generating train split: 204917 examples [00:05, 35312.01 examples/s]
+Generating train split: 209378 examples [00:05, 35744.35 examples/s]
+Generating train split: 214014 examples [00:05, 37649.05 examples/s]
+Generating train split: 223006 examples [00:05, 41451.60 examples/s]
+Generating train split: 232246 examples [00:06, 44593.92 examples/s]
+Generating train split: 241218 examples [00:06, 41457.57 examples/s]
+Generating train split: 245816 examples [00:06, 40832.13 examples/s]
+Generating train split: 250396 examples [00:06, 40404.49 examples/s]
+Generating train split: 254993 examples [00:06, 40892.91 examples/s]
+Generating train split: 259470 examples [00:06, 41493.01 examples/s]
+Generating train split: 263922 examples [00:06, 40412.66 examples/s]
+Generating train split: 268486 examples [00:07, 41085.94 examples/s]
+Generating train split: 273202 examples [00:07, 42058.46 examples/s]
+Generating train split: 277868 examples [00:07, 41715.05 examples/s]
+Generating train split: 282396 examples [00:07, 42282.42 examples/s]
+Generating train split: 291456 examples [00:07, 44477.05 examples/s]
+Generating train split: 295901 examples [00:07, 42421.08 examples/s]
+Generating train split: 300440 examples [00:07, 42117.01 examples/s]
+Generating train split: 304853 examples [00:07, 38532.00 examples/s]
+Generating train split: 309452 examples [00:08, 39177.02 examples/s]
+Generating train split: 314057 examples [00:08, 40248.78 examples/s]
+Generating train split: 318529 examples [00:08, 40730.66 examples/s]
+Generating train split: 323150 examples [00:08, 41320.71 examples/s]
+Generating train split: 327690 examples [00:08, 41624.99 examples/s]
+Generating train split: 332325 examples [00:08, 42327.00 examples/s]
+Generating train split: 336793 examples [00:08, 40823.03 examples/s]
+Generating train split: 341256 examples [00:08, 40995.91 examples/s]
+Generating train split: 345705 examples [00:08, 41171.31 examples/s]
+Generating train split: 350356 examples [00:10, 7788.70 examples/s] 
+Generating train split: 354936 examples [00:11, 6058.23 examples/s]
+Generating train split: 356317 examples [00:11, 30154.83 examples/s]
+  calibration (128, 2048)
+  Wanda-sp reference calibration (128, 128)
+
+Generating test split:   0%|          | 0/4358 [00:00<?, ? examples/s]
+Generating test split: 100%|██████████| 4358/4358 [00:00<00:00, 124189.97 examples/s]
+
+Generating train split:   0%|          | 0/36718 [00:00<?, ? examples/s]
+Generating train split: 100%|██████████| 36718/36718 [00:00<00:00, 628797.96 examples/s]
+
+Generating validation split:   0%|          | 0/3760 [00:00<?, ? examples/s]
+Generating validation split: 100%|██████████| 3760/3760 [00:00<00:00, 347875.39 examples/s]
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (262337 > 131072). Running this sequence through the model will result in indexing errors
+  wikitext-2 validation (1, 262337) → 128 windows of 2048
+  wikitext-2 test (1, 299078) → 146 windows of 2048
+  FLAP reference calibration (1024, 128) from wikitext-2 train (2541000 tokens)
+Manifest: /content/pruneagent/data_cache/manifest.json (15 entries)
+$ bash scripts/final_speed_session.sh t4 cuda
+t4 (Tesla T4, cuda): bandwidth 232.3 GB/s (spread 0.42%), compute 23.12 TFLOPs (spread 11.73%)
+Saved results/final_speed/devices/t4.json
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/310 [00:00<04:52,  1.06it/s]
+Loading weights:  23%|██▎       | 71/310 [00:01<00:02, 91.24it/s]
+Loading weights:  35%|███▍      | 108/310 [00:01<00:01, 103.89it/s]
+Loading weights:  43%|████▎     | 134/310 [00:01<00:01, 115.01it/s]
+Loading weights:  50%|█████     | 156/310 [00:01<00:01, 116.94it/s]
+Loading weights:  56%|█████▋    | 175/310 [00:01<00:01, 113.47it/s]
+Loading weights:  62%|██████▏   | 191/310 [00:02<00:01, 107.95it/s]
+Loading weights:  66%|██████▌   | 205/310 [00:02<00:00, 107.98it/s]
+Loading weights:  70%|███████   | 218/310 [00:02<00:00, 109.03it/s]
+Loading weights:  75%|███████▍  | 232/310 [00:02<00:00, 114.05it/s]
+Loading weights:  79%|███████▉  | 245/310 [00:02<00:00, 106.39it/s]
+Loading weights:  83%|████████▎ | 257/310 [00:02<00:00, 109.00it/s]
+Loading weights:  87%|████████▋ | 269/310 [00:02<00:00, 104.92it/s]
+Loading weights:  92%|█████████▏| 284/310 [00:02<00:00, 115.14it/s]
+Loading weights:  95%|█████████▌| 296/310 [00:02<00:00, 116.34it/s]
+Loading weights:  99%|█████████▉| 308/310 [00:03<00:00, 115.58it/s]
+Loading weights: 100%|██████████| 310/310 [00:03<00:00, 100.36it/s]
+unpruned: Qwen/Qwen3-1.7B-Base on cuda, tag a
+  prefill_tok_s  median    6145.0  spread 6.11%
+  decode_tok_s   median      23.2  spread 14.49%
+  peak memory    3.535 GB (weights 3.441 GB)
+Saved results/final_speed/qwen3-1.7b-base__unpruned__cuda__float16__a.json
+
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/310 [00:00<04:46,  1.08it/s]
+Loading weights:  26%|██▌       | 80/310 [00:01<00:02, 104.33it/s]
+Loading weights:  39%|███▉      | 121/310 [00:01<00:01, 117.37it/s]
+Loading weights:  48%|████▊     | 150/310 [00:01<00:01, 92.27it/s] 
+Loading weights:  55%|█████▍    | 170/310 [00:01<00:01, 98.39it/s]
+Loading weights:  61%|██████▏   | 190/310 [00:02<00:01, 109.23it/s]
+Loading weights:  67%|██████▋   | 207/310 [00:02<00:00, 114.86it/s]
+Loading weights:  72%|███████▏  | 223/310 [00:02<00:00, 118.43it/s]
+Loading weights:  77%|███████▋  | 239/310 [00:02<00:00, 120.42it/s]
+Loading weights:  82%|████████▏ | 254/310 [00:02<00:00, 122.57it/s]
+Loading weights:  86%|████████▋ | 268/310 [00:02<00:00, 118.44it/s]
+Loading weights:  91%|█████████ | 281/310 [00:02<00:00, 118.26it/s]
+Loading weights:  95%|█████████▍| 294/310 [00:02<00:00, 117.84it/s]
+Loading weights:  99%|█████████▉| 308/310 [00:03<00:00, 121.06it/s]
+Loading weights: 100%|██████████| 310/310 [00:03<00:00, 102.38it/s]
+  scores computed in 124 s -> checkpoints/scores/qwen3-1.7b-base__cuda__float16.safetensors
+agent: Qwen/Qwen3-1.7B-Base on cuda, tag a
+  prefill_tok_s  median    7470.6  spread 4.20%
+  decode_tok_s   median      26.4  spread 15.32%
+  peak memory    2.858 GB (weights 2.751 GB)
+Saved results/final_speed/qwen3-1.7b-base__agent__cuda__float16__a.json
+
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/310 [00:01<05:11,  1.01s/it]
+Loading weights:  23%|██▎       | 71/310 [00:01<00:02, 87.32it/s]
+Loading weights:  36%|███▌      | 111/310 [00:01<00:01, 107.61it/s]
+Loading weights:  45%|████▌     | 140/310 [00:01<00:01, 109.47it/s]
+Loading weights:  52%|█████▏    | 162/310 [00:01<00:01, 113.28it/s]
+Loading weights:  58%|█████▊    | 181/310 [00:02<00:01, 108.93it/s]
+Loading weights:  65%|██████▍   | 201/310 [00:02<00:00, 117.57it/s]
+Loading weights:  70%|███████   | 217/310 [00:02<00:00, 118.17it/s]
+Loading weights:  75%|███████▌  | 234/310 [00:02<00:00, 120.41it/s]
+Loading weights:  80%|████████  | 248/310 [00:02<00:00, 116.11it/s]
+Loading weights:  86%|████████▌ | 267/310 [00:02<00:00, 121.65it/s]
+Loading weights:  90%|█████████ | 280/310 [00:02<00:00, 116.32it/s]
+Loading weights:  97%|█████████▋| 300/310 [00:02<00:00, 124.88it/s]
+Loading weights: 100%|██████████| 310/310 [00:03<00:00, 103.24it/s]
+  scores from checkpoints/scores/qwen3-1.7b-base__cuda__float16.safetensors
+flap: Qwen/Qwen3-1.7B-Base on cuda, tag a
+  prefill_tok_s  median    5306.5  spread 2.94%
+  decode_tok_s   median      22.9  spread 15.29%
+  peak memory    2.867 GB (weights 2.753 GB)
+Saved results/final_speed/qwen3-1.7b-base__flap__cuda__float16__a.json
+
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/310 [00:00<04:58,  1.04it/s]
+Loading weights:  25%|██▌       | 78/310 [00:01<00:02, 100.20it/s]
+Loading weights:  40%|████      | 124/310 [00:01<00:01, 109.10it/s]
+Loading weights:  50%|█████     | 155/310 [00:01<00:01, 117.43it/s]
+Loading weights:  58%|█████▊    | 179/310 [00:01<00:01, 112.64it/s]
+Loading weights:  64%|██████▍   | 198/310 [00:02<00:00, 118.93it/s]
+Loading weights:  70%|██████▉   | 216/310 [00:02<00:00, 111.33it/s]
+Loading weights:  75%|███████▍  | 231/310 [00:02<00:00, 109.88it/s]
+Loading weights:  79%|███████▉  | 245/310 [00:02<00:00, 108.36it/s]
+Loading weights:  83%|████████▎ | 258/310 [00:02<00:00, 94.01it/s] 
+Loading weights:  87%|████████▋ | 269/310 [00:02<00:00, 90.53it/s]
+Loading weights:  90%|█████████ | 280/310 [00:03<00:00, 82.99it/s]
+Loading weights:  95%|█████████▌| 295/310 [00:03<00:00, 94.49it/s]
+Loading weights:  99%|█████████▊| 306/310 [00:03<00:00, 87.39it/s]
+Loading weights: 100%|██████████| 310/310 [00:03<00:00, 94.65it/s]
+unpruned: Qwen/Qwen3-1.7B-Base on cuda, tag b
+  prefill_tok_s  median    5191.8  spread 6.25%
+  decode_tok_s   median      23.2  spread 14.08%
+  peak memory    3.535 GB (weights 3.441 GB)
+Saved results/final_speed/qwen3-1.7b-base__unpruned__cuda__float16__b.json
+
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/310 [00:01<05:15,  1.02s/it]
+Loading weights:  26%|██▌       | 80/310 [00:01<00:02, 95.77it/s]
+Loading weights:  39%|███▊      | 120/310 [00:01<00:01, 104.63it/s]
+Loading weights:  48%|████▊     | 148/310 [00:01<00:01, 104.78it/s]
+Loading weights:  55%|█████▍    | 169/310 [00:01<00:01, 113.09it/s]
+Loading weights:  61%|██████    | 188/310 [00:02<00:01, 118.90it/s]
+Loading weights:  66%|██████▋   | 206/310 [00:02<00:00, 114.47it/s]
+Loading weights:  71%|███████▏  | 221/310 [00:02<00:00, 117.50it/s]
+Loading weights:  76%|███████▌  | 236/310 [00:02<00:00, 96.81it/s] 
+Loading weights:  80%|████████  | 248/310 [00:02<00:00, 97.29it/s]
+Loading weights:  84%|████████▍ | 260/310 [00:02<00:00, 95.13it/s]
+Loading weights:  87%|████████▋ | 271/310 [00:02<00:00, 94.48it/s]
+Loading weights:  91%|█████████ | 282/310 [00:03<00:00, 92.57it/s]
+Loading weights:  94%|█████████▍| 292/310 [00:03<00:00, 85.23it/s]
+Loading weights:  97%|█████████▋| 301/310 [00:03<00:00, 82.35it/s]
+Loading weights: 100%|██████████| 310/310 [00:03<00:00, 92.26it/s]
+  scores from checkpoints/scores/qwen3-1.7b-base__cuda__float16.safetensors
+agent: Qwen/Qwen3-1.7B-Base on cuda, tag b
+  prefill_tok_s  median    7309.0  spread 5.46%
+  decode_tok_s   median      25.5  spread 13.39%
+  peak memory    2.840 GB (weights 2.751 GB)
+Saved results/final_speed/qwen3-1.7b-base__agent__cuda__float16__b.json
+
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/310 [00:00<05:01,  1.03it/s]
+Loading weights:  26%|██▌       | 80/310 [00:01<00:02, 100.65it/s]
+Loading weights:  40%|███▉      | 123/310 [00:01<00:01, 117.31it/s]
+Loading weights:  49%|████▉     | 153/310 [00:01<00:01, 117.22it/s]
+Loading weights:  57%|█████▋    | 176/310 [00:01<00:01, 121.82it/s]
+Loading weights:  63%|██████▎   | 196/310 [00:01<00:00, 121.74it/s]
+Loading weights:  69%|██████▉   | 214/310 [00:02<00:00, 118.25it/s]
+Loading weights:  75%|███████▌  | 234/310 [00:02<00:00, 127.50it/s]
+Loading weights:  81%|████████  | 250/310 [00:02<00:00, 127.33it/s]
+Loading weights:  86%|████████▌ | 267/310 [00:02<00:00, 129.80it/s]
+Loading weights:  91%|█████████ | 282/310 [00:02<00:00, 121.85it/s]
+Loading weights:  97%|█████████▋| 300/310 [00:02<00:00, 129.11it/s]
+Loading weights: 100%|██████████| 310/310 [00:02<00:00, 110.14it/s]
+  scores from checkpoints/scores/qwen3-1.7b-base__cuda__float16.safetensors
+flap: Qwen/Qwen3-1.7B-Base on cuda, tag b
+  prefill_tok_s  median    5561.7  spread 9.39%
+  decode_tok_s   median      22.0  spread 17.56%
+  peak memory    2.867 GB (weights 2.753 GB)
+Saved results/final_speed/qwen3-1.7b-base__flap__cuda__float16__b.json
+{
+  "results/final_speed/devices/t4.json": {},
+  "results/final_speed/qwen3-1.7b-base__agent__cuda__float16__a.json": {
+    "prefill_tok_s": 7470.551400082502,
+    "decode_tok_s": 26.389935486197576
+  },
+  "results/final_speed/qwen3-1.7b-base__agent__cuda__float16__b.json": {
+    "prefill_tok_s": 7308.981690685646,
+    "decode_tok_s": 25.471172676518663
+  },
+  "results/final_speed/qwen3-1.7b-base__flap__cuda__float16__a.json": {
+    "prefill_tok_s": 5306.477471950979,
+    "decode_tok_s": 22.873881676608324
+  },
+  "results/final_speed/qwen3-1.7b-base__flap__cuda__float16__b.json": {
+    "prefill_tok_s": 5561.662159220349,
+    "decode_tok_s": 22.01570451658881
+  },
+  "results/final_speed/qwen3-1.7b-base__unpruned__cuda__float16__a.json": {
+    "prefill_tok_s": 6145.0118868147365,
+    "decode_tok_s": 23.225651780688732
+  },
+  "results/final_speed/qwen3-1.7b-base__unpruned__cuda__float16__b.json": {
+    "prefill_tok_s": 5191.8160551702,
+    "decode_tok_s": 23.218130243591496
+  }
+}
+[colab] Downloaded '/content/result.json' to 'results/final_speed/colab_t4.json'
+[job] result saved to results/final_speed/colab_t4.json
+[job] stopping session pa-t4-finalspeed
+[colab] Stopping session 'pa-t4-finalspeed'...
+[colab] Session terminated.

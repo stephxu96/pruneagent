@@ -1,0 +1,51 @@
+{
+  "name": "m4",
+  "kind": "gpu",
+  "bandwidth_gbs": 95.4,
+  "compute_tflops": 3.76,
+  "measured_at": "2026-12-01T04:04:18+00:00",
+  "device": "mps",
+  "platform": "macOS-15.6.1-arm64-arm-64bit",
+  "processor": "arm",
+  "torch": "2.15.0",
+  "device_name": "Apple M4 GPU",
+  "memory_total_gb": 25.769803776,
+  "test": {
+    "bandwidth": {
+      "median": 95.40078733532543,
+      "min": 94.25481530556792,
+      "max": 96.13171808274468,
+      "spread": 0.01967387093546322,
+      "runs": [
+        95.40078733532543,
+        96.13171808274468,
+        94.25481530556792,
+        95.75486781164112,
+        94.5422399934379
+      ]
+    },
+    "compute": {
+      "median": 3.7567215486625423,
+      "min": 3.741147415243966,
+      "max": 3.7666207543729087,
+      "spread": 0.006780736554193512,
+      "runs": [
+        3.7666207543729087,
+        3.7567215486625423,
+        3.7424042345216497,
+        3.741147415243966,
+        3.7658396159084404
+      ]
+    },
+    "method": {
+      "copy_mb": 1024,
+      "matmul_n": 4096,
+      "matmul_dtype": "float16",
+      "iters": 20,
+      "repeats": 5,
+      "warmup": 3,
+      "bandwidth": "2 x bytes copied / s (read + write), GB = 1e9 bytes",
+      "compute": "2 n^3 / s for an n x n matmul, TFLOPs = 1e12 FLOPs/s"
+    }
+  }
+}
