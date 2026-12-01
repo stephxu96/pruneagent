@@ -1017,8 +1017,8 @@
       ],
       "done_when": "Table in the report",
       "gpu": "",
-      "status": "todo",
-      "notes": ""
+      "status": "done",
+      "notes": "[2026-12-01] Scored 2026-12-01: results/final/success_criteria.md. S1 met; S2 partly met (text prediction better, questions even at 45.2% vs 45.5%, faster than the original on Mac +21% and T4 +10%); S3 mostly met (2 h 3 min, 3 min over; usage and pick-up met); S4 applies; P1 not testable (Wanda off the agent's menu since 2.9). Device reports for 4.3: none, since 4.3 closed without a run."
     },
     {
       "id": "4.7",
