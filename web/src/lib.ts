@@ -101,7 +101,7 @@ export function changeText(c: Change): string {
   const n = c.layer; // layers are numbered from 0, as in the code and the midpoint report
   switch (c.strategy) {
     case "narrow_mlp":
-      return `slim layer ${n}`;
+      return `remove neurons from layer ${n}`;
     case "remove_attention_group":
       return `remove an attention unit from layer ${n}`;
     case "drop_layer":
@@ -111,7 +111,7 @@ export function changeText(c: Change): string {
   }
 }
 
-/** Group "slim layer 3, slim layer 4, slim layer 5" into "slim layers 3, 4, 5". */
+/** Group "remove neurons from layer 3, … layer 4" into "remove neurons from layers 3, 4". */
 export function changesText(changes: Change[]): string {
   const byKind = new Map<string, number[]>();
   for (const c of changes) byKind.set(c.strategy, [...(byKind.get(c.strategy) ?? []), c.layer]);
@@ -120,7 +120,7 @@ export function changesText(changes: Change[]): string {
     const ls = [...new Set(layers)].sort((a, b) => a - b);
     const times = layers.length > ls.length ? " (twice)" : "";
     if (ls.length === 1) parts.push(changeText({ layer: ls[0], strategy: kind }) + times);
-    else if (kind === "narrow_mlp") parts.push(`slim layers ${ls.join(", ")}${times}`);
+    else if (kind === "narrow_mlp") parts.push(`remove neurons from layers ${ls.join(", ")}${times}`);
     else if (kind === "remove_attention_group") parts.push(`remove attention units from layers ${ls.join(", ")}`);
     else if (kind === "drop_layer") parts.push(`remove layers ${ls.join(", ")} entirely`);
     else parts.push(`${kind} on layers ${ls.join(", ")}`);
