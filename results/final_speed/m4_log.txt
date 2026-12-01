@@ -1,0 +1,48 @@
+m4 (Apple M4 GPU, mps): bandwidth 95.4 GB/s (spread 1.97%), compute 3.76 TFLOPs (spread 0.68%)
+Saved results/final_speed/devices/m4.json
+W1130 23:04:21.800000 10966 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights:   0%|          | 1/310 [00:01<09:06,  1.77s/it]Loading weights:  65%|██████▍   | 201/310 [00:01<00:00, 145.12it/s]Loading weights:  91%|█████████ | 282/310 [00:02<00:00, 124.44it/s]Loading weights: 100%|██████████| 310/310 [00:02<00:00, 104.04it/s]
+unpruned: Qwen/Qwen3-1.7B-Base on mps, tag a
+  prefill_tok_s  median     998.7  spread 0.75%
+  decode_tok_s   median      24.9  spread 1.26%
+  peak memory    3.539 GB (weights 3.441 GB)
+Saved results/final_speed/qwen3-1.7b-base__unpruned__mps__float16__a.json
+W1130 23:05:20.836000 11023 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights:   0%|          | 1/310 [00:00<02:14,  2.30it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 583.03it/s]
+  scores from checkpoints/scores/qwen3-1.7b-base__mps__float16.safetensors
+agent: Qwen/Qwen3-1.7B-Base on mps, tag a
+  prefill_tok_s  median    1259.4  spread 0.68%
+  decode_tok_s   median      30.2  spread 3.39%
+  peak memory    2.854 GB (weights 2.751 GB)
+Saved results/final_speed/qwen3-1.7b-base__agent__mps__float16__a.json
+W1130 23:06:09.143000 11038 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights:   0%|          | 1/310 [00:00<03:27,  1.49it/s]Loading weights:  86%|████████▌ | 267/310 [00:00<00:00, 465.44it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 353.26it/s]
+  scores from checkpoints/scores/qwen3-1.7b-base__mps__float16.safetensors
+flap: Qwen/Qwen3-1.7B-Base on mps, tag a
+  prefill_tok_s  median    1246.2  spread 0.70%
+  decode_tok_s   median      29.2  spread 0.71%
+  peak memory    2.883 GB (weights 2.753 GB)
+Saved results/final_speed/qwen3-1.7b-base__flap__mps__float16__a.json
+W1130 23:07:03.627000 11051 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights:   0%|          | 1/310 [00:00<04:09,  1.24it/s]Loading weights:  72%|███████▏  | 223/310 [00:00<00:00, 328.89it/s]Loading weights: 100%|██████████| 310/310 [00:01<00:00, 265.58it/s]
+unpruned: Qwen/Qwen3-1.7B-Base on mps, tag b
+  prefill_tok_s  median     999.6  spread 0.65%
+  decode_tok_s   median      25.2  spread 1.28%
+  peak memory    3.539 GB (weights 3.441 GB)
+Saved results/final_speed/qwen3-1.7b-base__unpruned__mps__float16__b.json
+W1130 23:07:59.197000 11069 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights:  58%|█████▊    | 179/310 [00:00<00:00, 1785.36it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 1952.39it/s]
+  scores from checkpoints/scores/qwen3-1.7b-base__mps__float16.safetensors
+agent: Qwen/Qwen3-1.7B-Base on mps, tag b
+  prefill_tok_s  median    1262.9  spread 0.29%
+  decode_tok_s   median      30.5  spread 6.22%
+  peak memory    2.854 GB (weights 2.751 GB)
+Saved results/final_speed/qwen3-1.7b-base__agent__mps__float16__b.json
+W1130 23:08:45.027000 11092 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights:   0%|          | 1/310 [00:00<02:26,  2.10it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 556.13it/s]
+  scores from checkpoints/scores/qwen3-1.7b-base__mps__float16.safetensors
+flap: Qwen/Qwen3-1.7B-Base on mps, tag b
+  prefill_tok_s  median    1246.4  spread 0.56%
+  decode_tok_s   median      29.1  spread 1.96%
+  peak memory    2.883 GB (weights 2.753 GB)
+Saved results/final_speed/qwen3-1.7b-base__flap__mps__float16__b.json

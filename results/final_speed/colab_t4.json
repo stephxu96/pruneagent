@@ -1,0 +1,730 @@
+{
+  "git_ref": "5ad3d854517258249150c5e3d58b81463d02940a",
+  "files": {
+    "results/final_speed/devices/t4.json": {
+      "name": "t4",
+      "kind": "gpu",
+      "bandwidth_gbs": 232.3,
+      "compute_tflops": 23.12,
+      "measured_at": "2026-12-01T04:14:55+00:00",
+      "device": "cuda",
+      "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+      "processor": "x86_64",
+      "torch": "2.15.0+cu132",
+      "device_name": "Tesla T4",
+      "memory_total_gb": 15.637086208,
+      "test": {
+        "bandwidth": {
+          "median": 232.29843364169002,
+          "min": 232.25178985161926,
+          "max": 233.21893478275805,
+          "spread": 0.004163372589203801,
+          "runs": [
+            232.26391126487238,
+            232.25178985161926,
+            232.29843364169002,
+            233.21893478275805,
+            232.54858206987393
+          ]
+        },
+        "compute": {
+          "median": 23.11661126131132,
+          "min": 20.432486737529413,
+          "max": 23.144088103727658,
+          "spread": 0.1173009891262248,
+          "runs": [
+            23.144088103727658,
+            23.140375686290508,
+            23.11661126131132,
+            23.094637327248925,
+            20.432486737529413
+          ]
+        },
+        "method": {
+          "copy_mb": 1024,
+          "matmul_n": 4096,
+          "matmul_dtype": "float16",
+          "iters": 20,
+          "repeats": 5,
+          "warmup": 3,
+          "bandwidth": "2 x bytes copied / s (read + write), GB = 1e9 bytes",
+          "compute": "2 n^3 / s for an n x n matmul, TFLOPs = 1e12 FLOPs/s"
+        }
+      }
+    },
+    "results/final_speed/qwen3-1.7b-base__agent__cuda__float16__a.json": {
+      "method": "agent",
+      "run": "20261122-1608-qwen3-1.7b-codex",
+      "model": "Qwen/Qwen3-1.7B-Base",
+      "revision": "ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "device": "cuda",
+      "dtype": "float16",
+      "machine": "Linux-6.6.159+-x86_64-with-glibc2.39",
+      "torch": "2.15.0",
+      "transformers": "5.23.0",
+      "created_at": "2026-12-01T04:19:53+00:00",
+      "prompt": "first 512 tokens of wikitext2_validation__qwen3-1.7b-base",
+      "device_name": "Tesla T4",
+      "settings": {
+        "prompt_len": 512,
+        "batch": 1,
+        "gen": 128,
+        "decode_steps": 127,
+        "repeats": 5,
+        "warmup": 3,
+        "seed": 0,
+        "decoding": "greedy, key/value cache"
+      },
+      "parameters": 1375353088,
+      "weight_bytes": 2750706688,
+      "generated_tokens": 128,
+      "prefill_tok_s": {
+        "median": 7470.551400082502,
+        "min": 7231.4402684421775,
+        "max": 7544.988726797604,
+        "spread": 0.04197126042824141,
+        "runs": [
+          7231.4402684421775,
+          7450.445587580563,
+          7470.551400082502,
+          7473.229999771231,
+          7544.988726797604
+        ]
+      },
+      "decode_tok_s": {
+        "median": 26.389935486197576,
+        "min": 23.244241185939728,
+        "max": 27.287533185473073,
+        "spread": 0.15321340977313344,
+        "runs": [
+          27.287533185473073,
+          23.425308215048048,
+          27.108722227705925,
+          26.389935486197576,
+          23.244241185939728
+        ]
+      },
+      "peak_memory_bytes": 2858339328,
+      "peak_memory_method": "torch.cuda.max_memory_allocated (tensors only)"
+    },
+    "results/final_speed/qwen3-1.7b-base__agent__cuda__float16__b.json": {
+      "method": "agent",
+      "run": "20261122-1608-qwen3-1.7b-codex",
+      "model": "Qwen/Qwen3-1.7B-Base",
+      "revision": "ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "device": "cuda",
+      "dtype": "float16",
+      "machine": "Linux-6.6.159+-x86_64-with-glibc2.39",
+      "torch": "2.15.0",
+      "transformers": "5.23.0",
+      "created_at": "2026-12-01T04:23:10+00:00",
+      "prompt": "first 512 tokens of wikitext2_validation__qwen3-1.7b-base",
+      "device_name": "Tesla T4",
+      "settings": {
+        "prompt_len": 512,
+        "batch": 1,
+        "gen": 128,
+        "decode_steps": 127,
+        "repeats": 5,
+        "warmup": 3,
+        "seed": 0,
+        "decoding": "greedy, key/value cache"
+      },
+      "parameters": 1375353088,
+      "weight_bytes": 2750706688,
+      "generated_tokens": 128,
+      "prefill_tok_s": {
+        "median": 7308.981690685646,
+        "min": 7228.242063152539,
+        "max": 7627.429164872975,
+        "spread": 0.05461596684927371,
+        "runs": [
+          7627.429164872975,
+          7587.705877284254,
+          7308.981690685646,
+          7231.72421819912,
+          7228.242063152539
+        ]
+      },
+      "decode_tok_s": {
+        "median": 25.471172676518663,
+        "min": 22.352750024532078,
+        "max": 25.763180191643084,
+        "spread": 0.13389372411011957,
+        "runs": [
+          25.763180191643084,
+          22.352750024532078,
+          25.504674868535595,
+          25.471172676518663,
+          23.45626844893274
+        ]
+      },
+      "peak_memory_bytes": 2839989248,
+      "peak_memory_method": "torch.cuda.max_memory_allocated (tensors only)"
+    },
+    "results/final_speed/qwen3-1.7b-base__flap__cuda__float16__a.json": {
+      "method": "flap",
+      "run": "20261122-1608-qwen3-1.7b-codex",
+      "model": "Qwen/Qwen3-1.7B-Base",
+      "revision": "ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "device": "cuda",
+      "dtype": "float16",
+      "machine": "Linux-6.6.159+-x86_64-with-glibc2.39",
+      "torch": "2.15.0",
+      "transformers": "5.23.0",
+      "created_at": "2026-12-01T04:21:03+00:00",
+      "prompt": "first 512 tokens of wikitext2_validation__qwen3-1.7b-base",
+      "device_name": "Tesla T4",
+      "flap_target_bytes": 2752919961,
+      "flap_ratio": 0.2444,
+      "flap_plan": {
+        "0": {
+          "mlp_keep": 3545,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "1": {
+          "mlp_keep": 3208,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "2": {
+          "mlp_keep": 6144,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "3": {
+          "mlp_keep": 4670,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "4": {
+          "mlp_keep": 6144,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "5": {
+          "mlp_keep": 3473,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "6": {
+          "mlp_keep": 3782,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "7": {
+          "mlp_keep": 5394,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "8": {
+          "mlp_keep": 3804,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "9": {
+          "mlp_keep": 5634,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "10": {
+          "mlp_keep": 5038,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "11": {
+          "mlp_keep": 3961,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "12": {
+          "mlp_keep": 4441,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "13": {
+          "mlp_keep": 3295,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "14": {
+          "mlp_keep": 3406,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "15": {
+          "mlp_keep": 3462,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "16": {
+          "mlp_keep": 4241,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "17": {
+          "mlp_keep": 3577,
+          "groups_keep": 7,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "18": {
+          "mlp_keep": 3297,
+          "groups_keep": 5,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "19": {
+          "mlp_keep": 6144,
+          "groups_keep": 6,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "20": {
+          "mlp_keep": 3345,
+          "groups_keep": 6,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "21": {
+          "mlp_keep": 3359,
+          "groups_keep": 6,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "22": {
+          "mlp_keep": 3564,
+          "groups_keep": 5,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "23": {
+          "mlp_keep": 6144,
+          "groups_keep": 5,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "24": {
+          "mlp_keep": 3796,
+          "groups_keep": 7,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "25": {
+          "mlp_keep": 4134,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "26": {
+          "mlp_keep": 4201,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "27": {
+          "mlp_keep": 6144,
+          "groups_keep": 4,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        }
+      },
+      "settings": {
+        "prompt_len": 512,
+        "batch": 1,
+        "gen": 128,
+        "decode_steps": 127,
+        "repeats": 5,
+        "warmup": 3,
+        "seed": 0,
+        "decoding": "greedy, key/value cache"
+      },
+      "parameters": 1376250880,
+      "weight_bytes": 2752502272,
+      "generated_tokens": 128,
+      "prefill_tok_s": {
+        "median": 5306.477471950979,
+        "min": 5236.043714089768,
+        "max": 5391.907364167425,
+        "spread": 0.029372338034321613,
+        "runs": [
+          5391.907364167425,
+          5306.477471950979,
+          5321.715640049952,
+          5236.043714089768,
+          5305.642851686977
+        ]
+      },
+      "decode_tok_s": {
+        "median": 22.873881676608324,
+        "min": 19.99286251974387,
+        "max": 23.491068126563622,
+        "spread": 0.15293449779436197,
+        "runs": [
+          23.491068126563622,
+          19.99286251974387,
+          22.873881676608324,
+          20.605988670461095,
+          23.015944502516465
+        ]
+      },
+      "peak_memory_bytes": 2867191296,
+      "peak_memory_method": "torch.cuda.max_memory_allocated (tensors only)"
+    },
+    "results/final_speed/qwen3-1.7b-base__flap__cuda__float16__b.json": {
+      "method": "flap",
+      "run": "20261122-1608-qwen3-1.7b-codex",
+      "model": "Qwen/Qwen3-1.7B-Base",
+      "revision": "ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "device": "cuda",
+      "dtype": "float16",
+      "machine": "Linux-6.6.159+-x86_64-with-glibc2.39",
+      "torch": "2.15.0",
+      "transformers": "5.23.0",
+      "created_at": "2026-12-01T04:24:21+00:00",
+      "prompt": "first 512 tokens of wikitext2_validation__qwen3-1.7b-base",
+      "device_name": "Tesla T4",
+      "flap_target_bytes": 2752919961,
+      "flap_ratio": 0.2444,
+      "flap_plan": {
+        "0": {
+          "mlp_keep": 3545,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "1": {
+          "mlp_keep": 3208,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "2": {
+          "mlp_keep": 6144,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "3": {
+          "mlp_keep": 4670,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "4": {
+          "mlp_keep": 6144,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "5": {
+          "mlp_keep": 3473,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "6": {
+          "mlp_keep": 3782,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "7": {
+          "mlp_keep": 5394,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "8": {
+          "mlp_keep": 3804,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "9": {
+          "mlp_keep": 5634,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "10": {
+          "mlp_keep": 5038,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "11": {
+          "mlp_keep": 3961,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "12": {
+          "mlp_keep": 4441,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "13": {
+          "mlp_keep": 3295,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "14": {
+          "mlp_keep": 3406,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "15": {
+          "mlp_keep": 3462,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "16": {
+          "mlp_keep": 4241,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "17": {
+          "mlp_keep": 3577,
+          "groups_keep": 7,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "18": {
+          "mlp_keep": 3297,
+          "groups_keep": 5,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "19": {
+          "mlp_keep": 6144,
+          "groups_keep": 6,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "20": {
+          "mlp_keep": 3345,
+          "groups_keep": 6,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "21": {
+          "mlp_keep": 3359,
+          "groups_keep": 6,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "22": {
+          "mlp_keep": 3564,
+          "groups_keep": 5,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "23": {
+          "mlp_keep": 6144,
+          "groups_keep": 5,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "24": {
+          "mlp_keep": 3796,
+          "groups_keep": 7,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "25": {
+          "mlp_keep": 4134,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "26": {
+          "mlp_keep": 4201,
+          "groups_keep": 8,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        },
+        "27": {
+          "mlp_keep": 6144,
+          "groups_keep": 4,
+          "dropped": false,
+          "wanda_sparsity": 0.0
+        }
+      },
+      "settings": {
+        "prompt_len": 512,
+        "batch": 1,
+        "gen": 128,
+        "decode_steps": 127,
+        "repeats": 5,
+        "warmup": 3,
+        "seed": 0,
+        "decoding": "greedy, key/value cache"
+      },
+      "parameters": 1376250880,
+      "weight_bytes": 2752502272,
+      "generated_tokens": 128,
+      "prefill_tok_s": {
+        "median": 5561.662159220349,
+        "min": 5451.507245925514,
+        "max": 5973.759421675621,
+        "spread": 0.09390217542867027,
+        "runs": [
+          5649.654237298576,
+          5973.759421675621,
+          5550.758389709213,
+          5451.507245925514,
+          5561.662159220349
+        ]
+      },
+      "decode_tok_s": {
+        "median": 22.01570451658881,
+        "min": 19.143001854390498,
+        "max": 23.008982404533967,
+        "spread": 0.17560103730636722,
+        "runs": [
+          22.619727197879094,
+          19.143001854390498,
+          22.01570451658881,
+          20.34318457086592,
+          23.008982404533967
+        ]
+      },
+      "peak_memory_bytes": 2867191296,
+      "peak_memory_method": "torch.cuda.max_memory_allocated (tensors only)"
+    },
+    "results/final_speed/qwen3-1.7b-base__unpruned__cuda__float16__a.json": {
+      "method": "unpruned",
+      "run": "20261122-1608-qwen3-1.7b-codex",
+      "model": "Qwen/Qwen3-1.7B-Base",
+      "revision": "ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "device": "cuda",
+      "dtype": "float16",
+      "machine": "Linux-6.6.159+-x86_64-with-glibc2.39",
+      "torch": "2.15.0",
+      "transformers": "5.23.0",
+      "created_at": "2026-12-01T04:16:48+00:00",
+      "prompt": "first 512 tokens of wikitext2_validation__qwen3-1.7b-base",
+      "device_name": "Tesla T4",
+      "settings": {
+        "prompt_len": 512,
+        "batch": 1,
+        "gen": 128,
+        "decode_steps": 127,
+        "repeats": 5,
+        "warmup": 3,
+        "seed": 0,
+        "decoding": "greedy, key/value cache"
+      },
+      "parameters": 1720574976,
+      "weight_bytes": 3441150464,
+      "generated_tokens": 128,
+      "prefill_tok_s": {
+        "median": 6145.0118868147365,
+        "min": 5954.998379646107,
+        "max": 6330.448861833692,
+        "spread": 0.06109841430790119,
+        "runs": [
+          6330.448861833692,
+          6181.838663545479,
+          6145.0118868147365,
+          5954.998379646107,
+          5982.794954040748
+        ]
+      },
+      "decode_tok_s": {
+        "median": 23.225651780688732,
+        "min": 21.143633835052828,
+        "max": 24.508490293733338,
+        "spread": 0.14487672899144485,
+        "runs": [
+          23.225651780688732,
+          24.174443496944324,
+          21.143633835052828,
+          24.508490293733338,
+          21.19704735244879
+        ]
+      },
+      "peak_memory_bytes": 3534519296,
+      "peak_memory_method": "torch.cuda.max_memory_allocated (tensors only)"
+    },
+    "results/final_speed/qwen3-1.7b-base__unpruned__cuda__float16__b.json": {
+      "method": "unpruned",
+      "run": "20261122-1608-qwen3-1.7b-codex",
+      "model": "Qwen/Qwen3-1.7B-Base",
+      "revision": "ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "device": "cuda",
+      "dtype": "float16",
+      "machine": "Linux-6.6.159+-x86_64-with-glibc2.39",
+      "torch": "2.15.0",
+      "transformers": "5.23.0",
+      "created_at": "2026-12-01T04:22:09+00:00",
+      "prompt": "first 512 tokens of wikitext2_validation__qwen3-1.7b-base",
+      "device_name": "Tesla T4",
+      "settings": {
+        "prompt_len": 512,
+        "batch": 1,
+        "gen": 128,
+        "decode_steps": 127,
+        "repeats": 5,
+        "warmup": 3,
+        "seed": 0,
+        "decoding": "greedy, key/value cache"
+      },
+      "parameters": 1720574976,
+      "weight_bytes": 3441150464,
+      "generated_tokens": 128,
+      "prefill_tok_s": {
+        "median": 5191.8160551702,
+        "min": 5092.384305455645,
+        "max": 5416.936296784615,
+        "spread": 0.06251222845342705,
+        "runs": [
+          5416.936296784615,
+          5315.019326950397,
+          5191.8160551702,
+          5092.384305455645,
+          5147.816017938076
+        ]
+      },
+      "decode_tok_s": {
+        "median": 23.218130243591496,
+        "min": 20.688018606904,
+        "max": 23.95643686971729,
+        "spread": 0.1407700890865412,
+        "runs": [
+          23.408649696050336,
+          20.688018606904,
+          23.218130243591496,
+          21.090808736221465,
+          23.95643686971729
+        ]
+      },
+      "peak_memory_bytes": 3534519296,
+      "peak_memory_method": "torch.cuda.max_memory_allocated (tensors only)"
+    }
+  }
+}
