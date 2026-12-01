@@ -77,7 +77,7 @@
 | C3 | Unstructured sparsity saves no memory or time on a T4 or Mac | That is why the primary comparison is FLAP, which removes whole neurons and groups; Wanda-50% is at most a backup quality reference. Savings come from structured strategies, and memory is measured with zeros counted at full cost (ADR-006, ADR-007). |
 | C4 | The LLM-agent pruning idea is published (Jan 2026) | Different claim: more quality than FLAP at the same memory limit, with real savings, from a mixed structured and unstructured menu, with open code; cited directly. |
 | C5 | "Cut scope" (instructor) | Quantization deferred; manual-sweep baseline and effort claim dropped; one primary baseline (FLAP) and no ShortGPT comparison (v0.8). |
-| C6 | A strategy that saves nothing (unstructured Wanda) in the agent's menu | Kept and described neutrally: removing it would make the choice for the agent. How often each strategy is chosen is reported (P1). |
+| C6 | A strategy that saves nothing (unstructured Wanda) in the agent's menu | Off the menu since v0.8 (2026-11-17): it frees no weight memory, so it cannot help reach the limit; the comparison is Baseline: FLAP. How often each strategy is chosen is still reported. |
 | C8 | An LLM is unreliable at choosing numbers (a Codex test proposed a 20% cut where the rules allow 10%) | The agent chooses strategies only; code sets every amount and does all pruning (§4.2) |
 | C7 | Which device to optimize for: a T4 is not where small models are deployed | Device target is a user input; the objective (most quality within the memory limit) is the same on every device (ADR-006). |
 
@@ -119,14 +119,15 @@
 
 ### 1.3 Success Criteria
 
+> **Revised 2026-12-01:** S1 and S2 follow the current evaluation (ADR-004, revised 2026-11-21): perplexity also on the C4 validation passages no method chose on, accuracy weighted by questions (not a plain mean), MMLU for the production run. Prediction P1 retired: Wanda has been off the agent's menu since v0.8.
+
 | # | Criterion |
 |---|---|
-| S1 | Quality reported against Baseline: FLAP at the same memory limit on held-out data (WikiText-2 test perplexity and average multiple-choice accuracy), with no allowance or quality threshold; the unpruned model is shown as the no-pruning reference point |
-| S2 | At the same memory limit, better quality (perplexity and mean accuracy) than Baseline: FLAP cut to that limit; faster than the unpruned model in measured decode tokens per second on the M4 laptop and the T4 |
+| S1 | Quality reported against Baseline: FLAP at the same memory limit on text and questions no method chose on: perplexity on the WikiText-2 test split and on the 96 C4 validation passages outside the keep-or-undo check; accuracy on the 7 multiple-choice sets, weighted by questions, with MMLU for the production run. No allowance or quality threshold; the unpruned model is shown as the no-pruning reference point |
+| S2 | At the same memory limit, better quality than Baseline: FLAP cut to that limit, on both perplexities and on question-weighted accuracy; faster than the unpruned model in measured decode tokens per second on the M4 laptop and the T4 |
 | S3 | ≤ 2 h per run; within the ChatGPT plan's usage limits (Codex backend) or ≤ $5 (API backend); resumes after interruption |
 | S4 | A well-supported negative result is a valid outcome |
 
-**Prediction (reported, not a pass/fail criterion).** P1: because unstructured Wanda saves no memory, an agent that understands the objective will rarely choose it. Measured by how often each strategy is chosen and accepted.
 
 ### 1.4 Scope
 

@@ -35,7 +35,6 @@ Qwen3 constraints: grouped-query attention, with 16 query heads sharing 8 key/va
 - **Per layer, the agent chooses a strategy; code does the rest.** Strategies: narrow the MLP, remove an attention group (each takes 2 query heads with it), drop the layer, or add unstructured Wanda sparsity. Code applies one fixed step per choice (10% of the original MLP width rounded to 64 neurons; one group; the whole layer; +10 points of sparsity up to 70%), picks what is removed by score, and performs the pruning. The agent never sets a number.
 - **Neutral instructions:** each strategy is described by what it does to the weights, at the same level of detail, with the objective stated (fit within the memory limit while keeping the most quality). No ranking or hints.
 - **Scoring:** FLAP's fluctuation metric and bias compensation for neurons and groups; Wanda's weight score for unstructured sparsity; ShortGPT's Block Influence for layers. All computed once on the dense model and cached (ADR-002).
-- **Prediction P1:** the agent will rarely choose Wanda, since it saves no memory. Measured by strategy counts in the log, not enforced.
 - **Quantization:** deferred. If added later, it is a one-time weight-only step (8-bit or 4-bit) after the search, followed by the same memory, speed and perplexity (how well the model predicts real text; lower is better) checks. Wanda is not quantized.
 
 ## Consequences
