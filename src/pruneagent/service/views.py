@@ -15,6 +15,7 @@ from pathlib import Path
 
 from pruneagent import estimate as E
 from pruneagent import mc
+from pruneagent import plan as P
 from pruneagent import runstore as R
 from pruneagent.search import get as search_strategy
 
@@ -163,6 +164,8 @@ def run_detail(root: Path, run_id: str) -> dict:
             "layers": len(first),
             "mlp_full": max((x["mlp"] for x in first), default=0),
             "groups_full": max((x["groups"] for x in first), default=0),
+            # neurons one narrow_mlp step removes (the pruner's own rule), for "remove 640 of 6,144 neurons"
+            "mlp_step": P.mlp_step(max((x["mlp"] for x in first), default=0)),
         },
         "flap": None if base is None else {
             "size_mb": base.weight_bytes / MB,
@@ -285,6 +288,16 @@ def _choices(store: R.RunStore) -> dict:
             "ai_minutes": ai_seconds / 60}
 
 
+def _shape(store: R.RunStore) -> dict | None:
+    """A layer's full size in the original model, and what one narrow_mlp step removes."""
+    kept = store.accepted()
+    if not kept:
+        return None
+    first = _layers(kept[0].plan)
+    mlp = max((x["mlp"] for x in first), default=0)
+    return {"mlp_full": mlp, "groups_full": max((x["groups"] for x in first), default=0), "mlp_step": P.mlp_step(mlp)}
+
+
 def final_results(root: Path, experiment_file: Path, speed_dir: Path) -> dict | None:
     """The final experiment (results/final/experiment.json): for each listed run, quality on every test, speed and
     memory on each machine, and how the agent cut; plus the success criteria. None when the file is missing."""
@@ -324,6 +337,7 @@ def final_results(root: Path, experiment_file: Path, speed_dir: Path) -> dict | 
             "models": models,
             "speed": _speed(speed_dir, run_id),
             "choices": _choices(store),
+            "shape": _shape(store),
         })
     return {"model": exp.get("model"), "runs": sorted(runs, key=lambda r: r["cut"] or 0),
             "criteria": exp.get("criteria", [])}

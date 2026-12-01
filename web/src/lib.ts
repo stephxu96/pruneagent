@@ -64,7 +64,7 @@ export type Round = {
 export type Step = { round: number; error: number; size_mb: number; mac_mb: number | null; layers: Layer[] };
 
 export type RunDetail = RunSummary & {
-  shape: { layers: number; mlp_full: number; groups_full: number };
+  shape: { layers: number; mlp_full: number; groups_full: number; mlp_step?: number };
   flap: { size_mb: number; error: number | null; mac_mb: number | null; layers: Layer[] } | null;
   mac_context: number;
   bandwidth_mb_s: number | null;
@@ -97,33 +97,49 @@ export const mb = (x: number) => `${Math.round(x).toLocaleString()} MB`;
 export const qualityLoss = (error: number, original: number) => error / original - 1;
 export const lossText = (loss: number) => (loss < 0.005 ? "no loss" : loss >= 2 ? `${(loss + 1).toFixed(0)}× worse` : `${pct(loss)} worse`);
 
-export function changeText(c: Change): string {
-  const n = c.layer; // layers are numbered from 0, as in the code and the midpoint report
-  switch (c.strategy) {
+// How big a layer is, to say exactly what a cut removes ("remove 640 of 6,144 neurons from layer 2").
+export type Shape = { mlp_full: number; groups_full: number; mlp_step?: number };
+
+const list = (xs: number[]) => (xs.length === 1 ? `layer ${xs[0]}` : `layers ${xs.join(", ")}`);
+const n0 = (x: number) => x.toLocaleString();
+
+/** What `times` steps of one kind remove from the given layers (layers are numbered from 0). */
+function cutText(kind: string, layers: number[], times: number, shape?: Shape): string {
+  const each = layers.length > 1 ? " each" : "";
+  switch (kind) {
     case "narrow_mlp":
-      return `remove neurons from layer ${n}`;
+      return shape?.mlp_step
+        ? `remove ${n0(shape.mlp_step * times)} of ${n0(shape.mlp_full)} neurons${each} from ${list(layers)}`
+        : `remove neurons from ${list(layers)}`;
     case "remove_attention_group":
-      return `remove an attention unit from layer ${n}`;
+      return shape?.groups_full
+        ? `remove ${times} of ${shape.groups_full} attention units${each} from ${list(layers)}`
+        : `remove ${times === 1 ? "an attention unit" : `${times} attention units`}${each} from ${list(layers)}`;
     case "drop_layer":
-      return `remove layer ${n} entirely`;
+      return `remove ${list(layers)} entirely`;
     default:
-      return `${c.strategy} on layer ${n}`;
+      return `${kind} on ${list(layers)}`;
   }
 }
 
-/** Group "remove neurons from layer 3, … layer 4" into "remove neurons from layers 3, 4". */
-export function changesText(changes: Change[]): string {
-  const byKind = new Map<string, number[]>();
-  for (const c of changes) byKind.set(c.strategy, [...(byKind.get(c.strategy) ?? []), c.layer]);
+export function changeText(c: Change, shape?: Shape): string {
+  return cutText(c.strategy, [c.layer], 1, shape);
+}
+
+/** Group cuts by kind and by how many steps each layer gets:
+ * "remove 640 of 6,144 neurons each from layers 3, 4; remove 1 of 8 attention units from layer 5". */
+export function changesText(changes: Change[], shape?: Shape): string {
+  const count = new Map<string, Map<number, number>>(); // kind -> layer -> steps
+  for (const c of changes) {
+    const m = count.get(c.strategy) ?? new Map<number, number>();
+    m.set(c.layer, (m.get(c.layer) ?? 0) + 1);
+    count.set(c.strategy, m);
+  }
   const parts: string[] = [];
-  for (const [kind, layers] of byKind) {
-    const ls = [...new Set(layers)].sort((a, b) => a - b);
-    const times = layers.length > ls.length ? " (twice)" : "";
-    if (ls.length === 1) parts.push(changeText({ layer: ls[0], strategy: kind }) + times);
-    else if (kind === "narrow_mlp") parts.push(`remove neurons from layers ${ls.join(", ")}${times}`);
-    else if (kind === "remove_attention_group") parts.push(`remove attention units from layers ${ls.join(", ")}`);
-    else if (kind === "drop_layer") parts.push(`remove layers ${ls.join(", ")} entirely`);
-    else parts.push(`${kind} on layers ${ls.join(", ")}`);
+  for (const [kind, layers] of count) {
+    const byTimes = new Map<number, number[]>();
+    for (const [layer, times] of [...layers].sort((a, b) => a[0] - b[0])) byTimes.set(times, [...(byTimes.get(times) ?? []), layer]);
+    for (const [times, ls] of byTimes) parts.push(cutText(kind, ls, kind === "drop_layer" ? 1 : times, shape));
   }
   return parts.join("; ");
 }
@@ -255,6 +271,7 @@ export type FinalRun = {
   started: string; ended: string; rounds: number;
   models: Record<"original" | "agent" | "flap", FinalModel>;
   speed: Record<string, { label: string; device_name: string | null; methods: Partial<Record<"original" | "agent" | "flap", FinalSpeed>> }>;
+  shape: Shape | null;
   choices: { proposed: Record<string, number>; kept: Record<string, number>; outcomes: Record<string, number>; ai_tokens: number; ai_minutes: number };
 };
 export type Final = {
