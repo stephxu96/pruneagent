@@ -1034,8 +1034,8 @@
       ],
       "done_when": "Fresh clone reproduces the report from saved logs",
       "gpu": "",
-      "status": "todo",
-      "notes": ""
+      "status": "doing",
+      "notes": "[2026-12-01] 2026-12-01: Results page in the app (Results tab): quality vs FLAP and original, speed and memory on M4 and T4, how the agent cut, S1-S4. Reads results/final/experiment.json plus each run's files. Add the 10% run to experiment.json when it finishes."
     },
     {
       "id": "4.8",

@@ -1,0 +1,33 @@
+{
+  "about": "The final experiment shown on the app's Results page (src/pruneagent/service/views.py final_results). Numbers come from each run's files and results/final_speed/; only the list of runs and the criteria verdicts live here. Keep the verdicts in step with results/final/success_criteria.md.",
+  "model": "Qwen/Qwen3-1.7B-Base",
+  "runs": [
+    "20261122-1608-qwen3-1.7b-codex"
+  ],
+  "criteria": [
+    {
+      "id": "S1",
+      "criterion": "Report quality next to FLAP at the same size and the original model: Wikipedia text, unseen web text, 7 question sets and the general-knowledge test",
+      "verdict": "Met",
+      "detail": "All four measured for all three models (table above)."
+    },
+    {
+      "id": "S2",
+      "criterion": "Better than FLAP at the same size on text and on questions; faster than the original on the Mac and the T4",
+      "verdict": "Partly met",
+      "detail": "Better on both kinds of text. Even on questions. Faster than the original on both machines."
+    },
+    {
+      "id": "S3",
+      "criterion": "At most 2 hours per run, within the ChatGPT plan's usage limits, and picks up again after being stopped",
+      "verdict": "Mostly met",
+      "detail": "2 hours 3 minutes (3 minutes over). Never paused for usage limits. Pick-up shown by the stop-and-resume test."
+    },
+    {
+      "id": "S4",
+      "criterion": "A well-supported negative result counts as a valid outcome",
+      "verdict": "Applies",
+      "detail": "The tie on questions is reported, on 18,904 + 14,042 questions."
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import { api } from "./lib";
 import { ModelsPage } from "./ModelsPage";
 import { ActivityPage, ComparePage, HomePage } from "./pages";
 import { PrunePage } from "./PrunePage";
+import { ResultsPage } from "./ResultsPage";
 import { RunPage } from "./RunPage";
 import "./styles.css";
 
@@ -67,6 +68,7 @@ function App() {
   let page;
   if (run) page = <RunPage key={hash} id={run[1]} start={Number(run[2] ?? 0)} />;
   else if (hash.startsWith("#/compare")) page = <ComparePage />;
+  else if (hash.startsWith("#/results")) page = <ResultsPage />;
   else if (hash.startsWith("#/new")) page = <PrunePage key={hash} />;
   else if (hash.startsWith("#/activity")) page = <ActivityPage />;
   else if (hash.startsWith("#/models")) page = <ModelsPage />;
@@ -79,6 +81,7 @@ function App() {
         <a href="#/models">Models</a>
         <a href="#/">Past runs</a>
         <a href="#/compare">Compare</a>
+        <a href="#/results">Results</a>
       </nav>
       <ServiceNotice />
       <NewVersionNotice />

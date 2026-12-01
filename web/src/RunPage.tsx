@@ -554,7 +554,7 @@ tokenizer = AutoTokenizer.from_pretrained("${run.model}")`}</pre>
   );
 }
 
-const SET_NAMES: Record<string, [string, string]> = {
+export const SET_NAMES: Record<string, [string, string]> = {
   hellaswag: ["HellaSwag", "the most sensible ending for an everyday situation"],
   boolq: ["BoolQ", "yes/no questions about a passage"],
   arc_easy: ["ARC-Easy", "grade-school science"],
