@@ -1,0 +1,51 @@
+{
+  "name": "t4",
+  "kind": "gpu",
+  "bandwidth_gbs": 233.0,
+  "compute_tflops": 22.61,
+  "measured_at": "2026-12-01T23:13:44+00:00",
+  "device": "cuda",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "processor": "x86_64",
+  "torch": "2.15.0+cu132",
+  "device_name": "Tesla T4",
+  "memory_total_gb": 15.637086208,
+  "test": {
+    "bandwidth": {
+      "median": 232.95724288653648,
+      "min": 232.88683766155117,
+      "max": 233.57115023772644,
+      "spread": 0.0029375028983690903,
+      "runs": [
+        232.95724288653648,
+        232.88683766155117,
+        232.9016068895173,
+        233.56521719647728,
+        233.57115023772644
+      ]
+    },
+    "compute": {
+      "median": 22.60953930969178,
+      "min": 20.19997131388181,
+      "max": 22.612735661113742,
+      "spread": 0.10671444093501183,
+      "runs": [
+        22.60953930969178,
+        22.612735661113742,
+        22.611784752102388,
+        22.602615896440597,
+        20.19997131388181
+      ]
+    },
+    "method": {
+      "copy_mb": 1024,
+      "matmul_n": 4096,
+      "matmul_dtype": "float16",
+      "iters": 20,
+      "repeats": 5,
+      "warmup": 3,
+      "bandwidth": "2 x bytes copied / s (read + write), GB = 1e9 bytes",
+      "compute": "2 n^3 / s for an n x n matmul, TFLOPs = 1e12 FLOPs/s"
+    }
+  }
+}

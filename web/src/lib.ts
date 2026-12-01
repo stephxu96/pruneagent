@@ -264,6 +264,7 @@ export type FinalModel = {
   questions: { acc: number; stderr: number; questions: number } | null;
   sets: Record<string, { acc: number; acc_stderr: number | null }> | null;
   knowledge: { acc: number; stderr: number; questions: number } | null;
+  reused?: Partial<Record<"questions" | "knowledge", number>>; // original only: the cut of the run it was checked in
 };
 export type FinalSpeed = { write_tok_s: number; read_tok_s: number; peak_memory_mb: number; timed_runs: number };
 export type FinalRun = {
@@ -278,4 +279,5 @@ export type Final = {
   model: string;
   runs: FinalRun[];
   criteria: { id: string; criterion: string; verdict: string; detail: string }[];
+  criteria_run: string | null; // the run the verdicts are scored on
 };
