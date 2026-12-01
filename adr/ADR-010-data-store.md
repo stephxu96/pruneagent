@@ -1,6 +1,6 @@
 # ADR-010: One Database for Every Record and Result
 
-- **Status:** Proposed (2026-12-01)
+- **Status:** Accepted (2026-12-01); the move starts after the 10% run and its checks
 - **Date:** 2026-12-01
 - **Deciders:** Steph Xu
 - **Related:** ADR-001 (resume), ADR-002 (plans and undo), ADR-004 (evaluation), ADR-005 (logging), ADR-008 (web application)
@@ -265,5 +265,5 @@ Each phase ends with the app's API giving the same answers as before (a test com
 
 ## Open questions
 
-1. **Timing against the 10% run.** Phase 3 changes what a run writes. Either the move finishes before the 10% run starts (the run then writes to the database), or the 10% run uses the current release and is imported in phase 1 like every earlier run. A run never changes storage partway: it finishes on the release it started with.
+1. **Timing against the 10% run.** Decided 2026-12-01: the 10% run (`20261201-1619-qwen3-1.7b-codex`) and its checks finish on the current release first; it is imported in phase 1 like every earlier run.
 2. **Research results.** Leave phase 1–3 files frozen (proposed), or import them too.

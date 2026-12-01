@@ -13,9 +13,9 @@ const COLS: { key: Method; name: string }[] = [
 ];
 
 const CUT_NAMES: Record<string, string> = {
-  narrow_mlp: "Narrow a layer's feed-forward part",
-  remove_attention_group: "Remove an attention group",
-  drop_layer: "Drop a whole layer",
+  narrow_mlp: "Remove neurons from a layer",
+  remove_attention_group: "Remove an attention unit",
+  drop_layer: "Remove a whole layer",
 };
 
 // lower or higher is better; which of PruneAgent and FLAP wins, or a tie when the gap is within measurement noise
