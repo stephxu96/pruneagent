@@ -8,7 +8,7 @@ Final run: Qwen3-1.7B made 20% smaller (memory limit 2,752.9 MB), run `20261122-
 | S2 | Better quality than FLAP at the same size; faster than the original on the Mac and the T4 | **Partly met**: better on text prediction, even on questions; faster on both machines |
 | S3 | At most 2 hours per run; within the ChatGPT plan's usage limits; picks up again after being stopped | **Mostly met**: 2 hours 3 minutes (3 minutes over); limits and pick-up met |
 | S4 | A well-supported negative result counts as a valid outcome | **Applies**: the tie on questions is reported, on 18,904 + 14,042 questions |
-| P1 | The agent will rarely choose Wanda, which saves no memory | **Not tested**: Wanda was taken off the agent's menu in task 2.9 |
+| P1 | The agent will rarely choose Wanda, which saves no memory | **Holds, on thin evidence**: in the one round where Wanda was offered, the agent never chose it |
 
 ## S1: quality reported against FLAP
 
@@ -47,7 +47,7 @@ The agent does not keep more question-answering ability than FLAP. The result re
 
 ## P1: how often each kind of cut was chosen
 
-Wanda adds sparsity without making the model smaller. It was removed from the agent's menu in task 2.9 (agent instructions v1), so the agent could not choose it, and P1 cannot be tested. Across every run, the agent proposed it 0 times.
+Wanda zeroes out weights without making the model smaller. It was on the agent's menu only in the hand-wired round of task 1.11 (two tries), where the prompt listed it as freeing 0.0 MB; the agent proposed it 0 times. Task 2.9 (agent instructions v1) then took it off the menu, so the final run cannot test P1 either way.
 
 What the agent did choose in the final run, counted in single steps:
 
