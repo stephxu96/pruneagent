@@ -239,3 +239,26 @@ export function recommendedSearch(rounds: [number, number] | undefined, layers: 
   if (!rounds || !layers) return null;
   return Math.ceil(rounds[1]) < layers ? "multi_layer" : "layer_by_layer";
 }
+
+// The final experiment (src/pruneagent/service/views.py final_results).
+export type FinalModel = {
+  size_mb: number | null;
+  wiki_error: number | null;
+  web_error: number | null;
+  questions: { acc: number; stderr: number; questions: number } | null;
+  sets: Record<string, { acc: number; acc_stderr: number | null }> | null;
+  knowledge: { acc: number; stderr: number; questions: number } | null;
+};
+export type FinalSpeed = { write_tok_s: number; read_tok_s: number; peak_memory_mb: number; timed_runs: number };
+export type FinalRun = {
+  id: string; model: string; cut: number; limit_mb: number; search_label: string; state: string;
+  started: string; ended: string; rounds: number;
+  models: Record<"original" | "agent" | "flap", FinalModel>;
+  speed: Record<string, { label: string; device_name: string | null; methods: Partial<Record<"original" | "agent" | "flap", FinalSpeed>> }>;
+  choices: { proposed: Record<string, number>; kept: Record<string, number>; outcomes: Record<string, number>; ai_tokens: number; ai_minutes: number };
+};
+export type Final = {
+  model: string;
+  runs: FinalRun[];
+  criteria: { id: string; criterion: string; verdict: string; detail: string }[];
+};

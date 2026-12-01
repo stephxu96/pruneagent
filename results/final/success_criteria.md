@@ -31,10 +31,10 @@ All three models were scored on the same Mac. The original's score matches its e
 
 | | Original | Agent | FLAP, same size |
 |---|---|---|---|
-| Mac (M4), tokens per second | 25.1 | **30.4** (+21%) | 29.2 |
-| Colab T4, tokens per second | 23.2 | **25.5** (+10%) | 22.5 |
+| Mac (M4), tokens per second | 25.0 | **30.3** (+21%) | 29.2 |
+| Colab T4, tokens per second | 23.2 | **25.5** (+10%) | 22.3 |
 
-On the T4, timings vary by about 15% within a run, but all 10 of the agent's timed runs are faster than the matching original runs when both are sorted. Full speed and memory figures: `results/final_speed/`.
+Each figure is the median of 10 timed runs (two sittings of 5). On the T4, timings vary by about 15% within a run, but all 10 of the agent's timed runs are faster than the matching original runs when both are sorted. Full speed and memory figures: `results/final_speed/`, and the app's Results page.
 
 ## S3: time, usage and pick-up
 

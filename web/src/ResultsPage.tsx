@@ -1,0 +1,230 @@
+import { useEffect, useState } from "react";
+import { api, mb, modelName, pct, type Final, type FinalModel, type FinalRun } from "./lib";
+import { SET_NAMES } from "./RunPage";
+
+// The final experiment (results/final/experiment.json): PruneAgent against the standard method (FLAP) at the same
+// size, with the original model as the reference. Every number comes from the run's own result files.
+
+type Method = "original" | "agent" | "flap";
+const COLS: { key: Method; name: string }[] = [
+  { key: "original", name: "Original" },
+  { key: "agent", name: "PruneAgent" },
+  { key: "flap", name: "Standard method (FLAP)" },
+];
+
+const CUT_NAMES: Record<string, string> = {
+  narrow_mlp: "Narrow a layer's feed-forward part",
+  remove_attention_group: "Remove an attention group",
+  drop_layer: "Drop a whole layer",
+};
+
+// lower or higher is better; which of PruneAgent and FLAP wins, or a tie when the gap is within measurement noise
+type Better = "agent" | "flap" | "tie";
+function errorWinner(a: number | null, f: number | null): Better | null {
+  if (a == null || f == null) return null;
+  return Math.abs(a - f) / Math.min(a, f) < 0.01 ? "tie" : a < f ? "agent" : "flap";
+}
+function accWinner(a: FinalModel["questions"], f: FinalModel["questions"]): Better | null {
+  if (!a || !f) return null;
+  const noise = 2 * Math.hypot(a.stderr, f.stderr); // about 95% sure a gap larger than this is real
+  return Math.abs(a.acc - f.acc) < noise ? "tie" : a.acc > f.acc ? "agent" : "flap";
+}
+const callText = (b: Better | null) =>
+  b === "agent" ? "PruneAgent better" : b === "flap" ? "FLAP better" : b === "tie" ? "Even" : "";
+
+export function ResultsPage() {
+  const [data, setData] = useState<Final | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [pick, setPick] = useState<string | null>(null);
+  useEffect(() => {
+    api<Final>("/api/final").then(setData).catch((e) => setErr(String(e)));
+  }, []);
+  if (err) return <p className="error">{err}</p>;
+  if (!data) return <p className="muted">Loading…</p>;
+  if (data.runs.length === 0) return <p className="muted">No final runs yet.</p>;
+  const run = data.runs.find((r) => r.id === pick) ?? data.runs[0];
+  return (
+    <div className="final">
+      <h1>Final results</h1>
+      <p className="lede">
+        {modelName(data.model)} cut to a memory limit two ways: by PruneAgent, and by the standard method (FLAP), cut
+        to the same size. Both are compared with the original model. Neither was retrained after the cut.
+      </p>
+      {data.runs.length > 1 && (
+        <div className="cut-pick" role="tablist">
+          {data.runs.map((r) => (
+            <button key={r.id} role="tab" aria-selected={r.id === run.id}
+              className={r.id === run.id ? "on" : ""} onClick={() => setPick(r.id)}>
+              {pct(r.cut)} smaller
+            </button>
+          ))}
+        </div>
+      )}
+      <Quality run={run} />
+      <Speed run={run} />
+      <HowItCut run={run} />
+      {data.criteria.length > 0 && (
+        <section>
+          <h2>Success criteria</h2>
+          <table className="table criteria">
+            <tbody>
+              {data.criteria.map((c) => (
+                <tr key={c.id}>
+                  <td><b>{c.id}</b></td>
+                  <td>{c.criterion}<div className="muted">{c.detail}</div></td>
+                  <td><span className={`badge verdict ${c.verdict.toLowerCase().replace(/\s+/g, "-")}`}>{c.verdict}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+      <p className="note">
+        Replay this run, round by round: <a href={`#/run/${run.id}`}>open the run →</a>
+      </p>
+    </div>
+  );
+}
+
+function Quality({ run }: { run: FinalRun }) {
+  const m = run.models;
+  const rows: { name: string; hint: string; cell: (x: FinalModel) => string; call: Better | null }[] = [
+    {
+      name: "Wikipedia text", hint: "text-prediction error (perplexity), lower is better",
+      cell: (x) => x.wiki_error?.toFixed(2) ?? "—", call: errorWinner(m.agent.wiki_error, m.flap.wiki_error),
+    },
+    {
+      name: "Web text no method saw", hint: "text-prediction error (perplexity), lower is better",
+      cell: (x) => x.web_error?.toFixed(2) ?? "—", call: errorWinner(m.agent.web_error, m.flap.web_error),
+    },
+    {
+      name: "7 question sets", hint: `share answered right, ${m.agent.questions?.questions.toLocaleString() ?? ""} questions`,
+      cell: (x) => (x.questions ? pct(x.questions.acc, 1) : "—"), call: accWinner(m.agent.questions, m.flap.questions),
+    },
+    {
+      name: "General knowledge (MMLU)", hint: `share answered right, ${m.agent.knowledge?.questions.toLocaleString() ?? ""} questions; guessing scores 25%`,
+      cell: (x) => (x.knowledge ? pct(x.knowledge.acc, 1) : "—"), call: accWinner(m.agent.knowledge, m.flap.knowledge),
+    },
+    { name: "Size", hint: "weights in memory", cell: (x) => (x.size_mb ? mb(x.size_mb) : "—"), call: null },
+  ];
+  const sets = Object.keys(m.agent.sets ?? {});
+  return (
+    <section>
+      <h2>Quality: {pct(run.cut)} smaller, same size for both methods</h2>
+      <table className="table">
+        <thead>
+          <tr><th />{COLS.map((c) => <th key={c.key} className={c.key}>{c.name}</th>)}<th /></tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.name}>
+              <td><b>{r.name}</b><div className="muted">{r.hint}</div></td>
+              {COLS.map((c) => (
+                <td key={c.key} className={r.call === c.key ? "win" : ""}>{r.cell(m[c.key])}</td>
+              ))}
+              <td className="call">{callText(r.call)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="callout">
+        <b>General knowledge drops to guessing level for both cut models, and that is expected.</b> A model cut this
+        much without retraining loses this kind of knowledge; getting it back needs fine-tuning after the cut. That is
+        why text-prediction error is the main quality measure here. On it, PruneAgent's model is clearly better than
+        FLAP's at the same size.
+      </div>
+      {sets.length > 0 && (
+        <details className="sets">
+          <summary>Each question set</summary>
+          <table>
+            <thead><tr><th>Set</th>{COLS.map((c) => <th key={c.key}>{c.name}</th>)}</tr></thead>
+            <tbody>
+              {sets.map((k) => (
+                <tr key={k}>
+                  <td><b>{SET_NAMES[k]?.[0] ?? k}</b> <span className="muted">{SET_NAMES[k]?.[1] ?? ""}</span></td>
+                  {COLS.map((c) => <td key={c.key}>{m[c.key].sets?.[k] ? pct(m[c.key].sets![k].acc, 1) : "—"}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="note">The 7-set score counts every question once, so bigger sets weigh more.</p>
+        </details>
+      )}
+    </section>
+  );
+}
+
+function Speed({ run }: { run: FinalRun }) {
+  const devices = Object.values(run.speed);
+  if (devices.length === 0) return null;
+  const faster = (x?: number, base?: number) =>
+    x != null && base ? ` (${x >= base ? "+" : ""}${Math.round((x / base - 1) * 100)}%)` : "";
+  return (
+    <section>
+      <h2>Speed and memory</h2>
+      <p className="muted">One request at a time: a 512-token prompt, then 128 new tokens. Median of 10 timed runs.</p>
+      <table className="table">
+        <thead>
+          <tr><th />{COLS.map((c) => <th key={c.key} className={c.key}>{c.name}</th>)}</tr>
+        </thead>
+        <tbody>
+          {devices.map((d) => {
+            const o = d.methods.original;
+            return [
+              <tr key={`${d.label}-h`} className="group"><td colSpan={4}><b>{d.label}</b></td></tr>,
+              <tr key={`${d.label}-w`}>
+                <td>Writing new text<div className="muted">tokens per second, higher is better</div></td>
+                {COLS.map((c) => {
+                  const s = d.methods[c.key];
+                  return <td key={c.key}>{s ? s.write_tok_s.toFixed(1) : "—"}<span className="muted">{c.key !== "original" ? faster(s?.write_tok_s, o?.write_tok_s) : ""}</span></td>;
+                })}
+              </tr>,
+              <tr key={`${d.label}-r`}>
+                <td>Reading the prompt<div className="muted">tokens per second, higher is better</div></td>
+                {COLS.map((c) => {
+                  const s = d.methods[c.key];
+                  return <td key={c.key}>{s ? Math.round(s.read_tok_s).toLocaleString() : "—"}<span className="muted">{c.key !== "original" ? faster(s?.read_tok_s, o?.read_tok_s) : ""}</span></td>;
+                })}
+              </tr>,
+              <tr key={`${d.label}-m`}>
+                <td>Peak memory<div className="muted">while writing</div></td>
+                {COLS.map((c) => <td key={c.key}>{d.methods[c.key] ? mb(d.methods[c.key]!.peak_memory_mb) : "—"}</td>)}
+              </tr>,
+            ];
+          })}
+        </tbody>
+      </table>
+      <p className="note">Percentages compare with the original on the same machine.</p>
+    </section>
+  );
+}
+
+function HowItCut({ run }: { run: FinalRun }) {
+  const c = run.choices;
+  const kinds = Object.keys(CUT_NAMES).filter((k) => c.proposed[k] || c.kept[k]);
+  const minutes = (Date.parse(run.ended) - Date.parse(run.started)) / 60000;
+  const o = c.outcomes;
+  return (
+    <section>
+      <h2>How PruneAgent cut</h2>
+      <dl className="facts">
+        <dt>Time</dt><dd>{Math.floor(minutes / 60)} h {Math.round(minutes % 60)} min, start to finish on the Mac</dd>
+        <dt>Rounds</dt>
+        <dd>
+          {run.rounds}: {o.ACCEPT ?? 0} kept, {o.ROLLBACK ?? 0} undone
+          {o.INVALID ? `, ${o.INVALID} reply turned down by the rule check` : ""}
+        </dd>
+        <dt>AI use</dt><dd>{c.ai_tokens.toLocaleString()} tokens, about {Math.round(c.ai_minutes)} minutes of AI time</dd>
+      </dl>
+      <table className="table">
+        <thead><tr><th>Kind of cut</th><th>Proposed</th><th>Kept</th></tr></thead>
+        <tbody>
+          {kinds.map((k) => (
+            <tr key={k}><td>{CUT_NAMES[k]}</td><td>{c.proposed[k] ?? 0}</td><td>{c.kept[k] ?? 0}</td></tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="note">Counted in single steps; one round can try several steps.</p>
+    </section>
+  );
+}

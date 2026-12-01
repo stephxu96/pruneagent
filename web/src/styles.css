@@ -450,3 +450,29 @@ pre.code { background: var(--bg); border: 1px solid var(--line); border-radius: 
 
 /* Estimate step, a model that already fits: the size slider */
 .answer label.form { display: grid; gap: 6px; margin: 8px 0 12px; max-width: 520px; }
+
+/* ---------------------------------------------------------------- final results */
+.final .table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.final .table th, .final .table td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.final .table td + td, .final .table th + th { text-align: right; white-space: nowrap; }
+.final .table td .muted { font-size: 12px; font-weight: 400; }
+.final .table th.agent { color: var(--agent); }
+.final .table th.flap { color: var(--flap); }
+.final .table td.win { font-weight: 700; }
+.final .table td.call { color: var(--ink-2); font-size: 13px; }
+.final .table tr.group td { background: var(--bg); padding-top: 12px; }
+.final .table tr:last-child td { border-bottom: 0; }
+.final .criteria td + td + td { width: 1%; white-space: nowrap; text-align: right; }
+.final .criteria td + td { text-align: left; white-space: normal; }
+.final .callout { margin: 14px 0; padding: 14px 16px; border-left: 4px solid var(--warn); background: color-mix(in srgb, var(--warn) 8%, var(--panel)); border-radius: 8px; line-height: 1.55; font-size: 15px; }
+.final .facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; font-size: 14px; margin: 0 0 8px; }
+.final .facts dt { color: var(--ink-3); }
+.final .facts dd { margin: 0; }
+.final .cut-pick { display: flex; gap: 8px; margin: 12px 0 4px; }
+.final .cut-pick button { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 6px 14px; cursor: pointer; font: inherit; }
+.final .cut-pick button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.badge.verdict.met { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); }
+.badge.verdict.partly-met, .badge.verdict.mostly-met { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+@media (max-width: 640px) {
+  .final .table { display: block; overflow-x: auto; }
+}

@@ -222,6 +222,113 @@ def compare(root: Path, curve_file: Path) -> dict:
             "curve_model": curve.get("model") if curve else None}
 
 
+METHODS = (("original", "unpruned"), ("agent", "agent"), ("flap", "Baseline: FLAP"))  # page name, name in files
+SPEED_METHODS = {"original": "unpruned", "agent": "agent", "flap": "flap"}  # page name, name in final_speed files
+DEVICES = {"mps": "Mac (M4)", "cuda": "Colab T4"}
+
+
+def _median(xs: list[float]) -> float | None:
+    xs = sorted(xs)
+    if not xs:
+        return None
+    mid = len(xs) // 2
+    return xs[mid] if len(xs) % 2 else (xs[mid - 1] + xs[mid]) / 2
+
+
+def _speed(speed_dir: Path, run_id: str) -> dict:
+    """Speed and memory per device and method, for one run's models (scripts/final_speed.py output).
+
+    Each file is one sitting of 5 timed runs; sittings of the same model are pooled and the median taken.
+    Peak memory: the highest of the sittings."""
+    files = [d for d in (_read_json(p) for p in sorted(speed_dir.glob("*.json"))) if d and d.get("run") == run_id]
+    out: dict = {}
+    for dev, label in DEVICES.items():
+        per = {}
+        for name, method in SPEED_METHODS.items():
+            fs = [f for f in files if f.get("device") == dev and f.get("method") == method]
+            if not fs:
+                continue
+            per[name] = {
+                "write_tok_s": _median([x for f in fs for x in f["decode_tok_s"]["runs"]]),
+                "read_tok_s": _median([x for f in fs for x in f["prefill_tok_s"]["runs"]]),
+                "peak_memory_mb": max(f["peak_memory_bytes"] for f in fs) / MB,
+                "timed_runs": sum(len(f["decode_tok_s"]["runs"]) for f in fs),
+            }
+        if per:
+            name = next((f.get("device_name") for f in files if f.get("device") == dev), None)
+            out[dev] = {"label": label, "device_name": name, "methods": per}
+    return out
+
+
+def _choices(store: R.RunStore) -> dict:
+    """How often the agent proposed each kind of cut, and how often a kept step used it (single steps)."""
+    proposed: dict[str, int] = {}
+    kept: dict[str, int] = {}
+    outcomes: dict[str, int] = {}
+    tokens = 0
+    ai_seconds = 0.0
+    if store.log_path.exists():
+        for line in store.log_path.read_text().splitlines():
+            if not line.strip():
+                continue
+            r = json.loads(line)
+            outcomes[r.get("outcome") or "LEFT"] = outcomes.get(r.get("outcome") or "LEFT", 0) + 1
+            tokens += int(r.get("llm_tokens") or 0)
+            ai_seconds += float(r.get("llm_seconds") or 0)
+            for k, n in (r.get("strategies_used") or {}).items():
+                proposed[k] = proposed.get(k, 0) + n
+            gate = r.get("gate") or {}
+            if r.get("outcome") == "ACCEPT" and gate.get("chosen_candidate") is not None:
+                for ch in r["candidates"][gate["chosen_candidate"]]["choices"]:
+                    kept[ch["strategy"]] = kept.get(ch["strategy"], 0) + 1
+    return {"proposed": proposed, "kept": kept, "outcomes": outcomes, "ai_tokens": tokens,
+            "ai_minutes": ai_seconds / 60}
+
+
+def final_results(root: Path, experiment_file: Path, speed_dir: Path) -> dict | None:
+    """The final experiment (results/final/experiment.json): for each listed run, quality on every test, speed and
+    memory on each machine, and how the agent cut; plus the success criteria. None when the file is missing."""
+    exp = _read_json(experiment_file)
+    if not exp:
+        return None
+    runs = []
+    known = {info.run_id for info in R.list_runs(root)}
+    for run_id in exp.get("runs", []):
+        if run_id not in known:
+            log.warning("final results: run %s is not in %s", run_id, root)
+            continue
+        store = R.RunStore.open(run_id, root)
+        s = _summary(store)
+        held = _read_json(store.dir / "heldout.json") or {}
+        acc = _read_json(store.dir / "accuracy.json") or {}
+        mm = _read_json(store.dir / "mmlu.json") or {}
+        models = {}
+        for name, key in METHODS:
+            h = (held.get("results") or {}).get(key)
+            a = (acc.get("results") or {}).get(key)
+            m = (mm.get("results") or {}).get(key)
+            size = next((x["weight_bytes"] for x in (h, a, m) if x), None)
+            sets = {t: {"acc": v["acc"], "acc_stderr": v.get("acc_stderr")} for t, v in a["tasks"].items()} if a else None
+            models[name] = {
+                "size_mb": size / MB if size else None,
+                "wiki_error": h["test_ppl"] if h else None,
+                "web_error": h.get("c4_unseen_ppl") if h else None,
+                "questions": mc.weighted_accuracy(sets) if sets else None,
+                "sets": sets,
+                "knowledge": m["overall"] if m else None,
+            }
+        runs.append({
+            "id": run_id, "model": s["model"], "cut": s["cut"], "limit_mb": s["limit_mb"],
+            "search_label": s["search_label"], "state": s["state"],
+            "started": s["created"], "ended": s["updated"], "rounds": s["round"],
+            "models": models,
+            "speed": _speed(speed_dir, run_id),
+            "choices": _choices(store),
+        })
+    return {"model": exp.get("model"), "runs": sorted(runs, key=lambda r: r["cut"] or 0),
+            "criteria": exp.get("criteria", [])}
+
+
 def removal_order(root: Path, run_id: str) -> dict | None:
     """Which neurons and attention units each step removed, exactly (docs/APP_DESIGN.md §2.2 replay).
 

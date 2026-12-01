@@ -216,3 +216,28 @@ def test_the_smaller_model_is_built_zipped_and_downloaded(finished_run, tmp_path
     got = api.get("/api/runs/r1/download/model")
     assert got.status_code == 200 and got.headers["content-type"] == "application/zip"
     assert api.get("/api/runs/r1").json()["has_model"] is True
+
+
+def test_final_results_page_reads_the_listed_runs_and_speed_files(finished_run, tmp_path):
+    api, _ = client(finished_run, tmp_path)
+    assert api.get("/api/final").status_code == 404  # no experiment listed yet
+    (tmp_path / "results" / "final").mkdir(parents=True)
+    (tmp_path / "results" / "final" / "experiment.json").write_text(json.dumps(
+        {"model": "m", "runs": ["r1", "missing"], "criteria": [{"id": "S1", "criterion": "c", "verdict": "Met",
+                                                                 "detail": "d"}]}))
+    speed = tmp_path / "results" / "final_speed"
+    speed.mkdir(parents=True)
+    for tag, runs in (("a", [10.0, 11.0, 12.0]), ("b", [13.0, 14.0])):
+        (speed / f"agent__mps__{tag}.json").write_text(json.dumps(
+            {"run": "r1", "method": "agent", "device": "mps", "device_name": "Apple M4 GPU",
+             "decode_tok_s": {"runs": runs}, "prefill_tok_s": {"runs": runs}, "peak_memory_bytes": 2e6 + len(runs)}))
+    (speed / "agent__mps__other.json").write_text(json.dumps({"run": "someone-else", "method": "agent", "device": "mps"}))
+    d = api.get("/api/final").json()
+    assert [r["id"] for r in d["runs"]] == ["r1"] and d["criteria"][0]["verdict"] == "Met"
+    r = d["runs"][0]
+    assert r["models"]["flap"]["wiki_error"] == 15.0 and r["models"]["agent"]["questions"] is None
+    s = r["speed"]["mps"]["methods"]["agent"]
+    assert s["write_tok_s"] == 12.0 and s["timed_runs"] == 5 and s["peak_memory_mb"] == 2.000003  # pooled median, max
+    assert "original" not in r["speed"]["mps"]["methods"] and "cuda" not in r["speed"]
+    c = r["choices"]
+    assert sum(c["outcomes"].values()) == r["rounds"] and sum(c["kept"].values()) >= c["outcomes"].get("ACCEPT", 0)

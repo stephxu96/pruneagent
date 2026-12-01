@@ -141,6 +141,13 @@ def create_app(root: Path = REPO / "runs", repo: Path = REPO, store: W.Store | N
     def compare() -> dict:
         return V.compare(root, curve)
 
+    @app.get("/api/final")
+    def final() -> dict:
+        out = V.final_results(root, repo / "results" / "final" / "experiment.json", repo / "results" / "final_speed")
+        if out is None:
+            raise HTTPException(404, "No final experiment listed (results/final/experiment.json).")
+        return out
+
     @app.get("/api/machine")
     def this_machine() -> dict:
         """This computer's chip and memory, and each model's original size."""
