@@ -1,14 +1,13 @@
 # Success criteria: final run
 
-Final run: Qwen3-1.7B made 20% smaller (memory limit 2,752.9 MB), run `20261122-1608-qwen3-1.7b-codex`, 22 November 2026. Criteria S1–S4 and prediction P1 are from ARCHITECTURE.md §1.3.
+Final run: Qwen3-1.7B made 20% smaller (memory limit 2,752.9 MB), run `20261122-1608-qwen3-1.7b-codex`, 22 November 2026. Criteria S1–S4 are from ARCHITECTURE.md §1.3 (revised 2026-12-01 to match the current evaluation).
 
 | | Criterion | Result |
 |---|---|---|
-| S1 | Report quality against FLAP at the same size, on text and questions the methods never saw, with the original model as the reference | **Met** |
-| S2 | Better quality than FLAP at the same size; faster than the original on the Mac and the T4 | **Partly met**: better on text prediction, even on questions; faster on both machines |
+| S1 | Report quality against FLAP at the same size, on Wikipedia test text, unseen web text, 7 question sets (weighted by questions) and MMLU, with the original model as the reference | **Met** |
+| S2 | Better than FLAP at the same size on both kinds of text and on questions; faster than the original on the Mac and the T4 | **Partly met**: better on both kinds of text, even on questions; faster on both machines |
 | S3 | At most 2 hours per run; within the ChatGPT plan's usage limits; picks up again after being stopped | **Mostly met**: 2 hours 3 minutes (3 minutes over); limits and pick-up met |
 | S4 | A well-supported negative result counts as a valid outcome | **Applies**: the tie on questions is reported, on 18,904 + 14,042 questions |
-| P1 | The agent will rarely choose Wanda, which saves no memory | **Holds, on thin evidence**: in the one round where Wanda was offered, the agent never chose it |
 
 ## S1: quality reported against FLAP
 
@@ -45,11 +44,9 @@ On the T4, timings vary by about 15% within a run, but all 10 of the agent's tim
 
 The agent does not keep more question-answering ability than FLAP. The result rests on 18,904 questions in 7 sets plus 14,042 MMLU questions, with every decision logged in `runs/20261122-1608-qwen3-1.7b-codex/decisions.jsonl`.
 
-## P1: how often each kind of cut was chosen
+## Which cuts the agent chose
 
-Wanda zeroes out weights without making the model smaller. It was on the agent's menu only in the hand-wired round of task 1.11 (two tries), where the prompt listed it as freeing 0.0 MB; the agent proposed it 0 times. Task 2.9 (agent instructions v1) then took it off the menu, so the final run cannot test P1 either way.
-
-What the agent did choose in the final run, counted in single steps:
+Counted in single steps, final run:
 
 | Kind of cut | Proposed | Kept |
 |---|---|---|

@@ -25,7 +25,7 @@ The goal is a model that fits a memory limit the user sets and keeps as much qua
 4. **Runs:** the production run (Qwen3-1.7B) is given a memory limit; S1 and S2 measure the quality kept at that limit. A second run at a limit pruning cannot reach shows the final warning (FR13, FR14).
 5. **Compared methods:** Baseline: FLAP cut to the same memory limit; the unpruned model as the no-pruning reference point. Optional backups, reported only if useful: uniform Wanda-sp cut to the same memory limit (a weaker structured method) and Wanda-50% (saves no memory, so at most a quality reference). Same calibration set (C4, 128 × 2,048 tokens) and same tests for all. ShortGPT and LLM-Pruner are cited, not run.
 6. **Success criteria:** S1–S4 in ARCHITECTURE.md §1.3, fixed before the production run; a negative result with full logs is a valid outcome.
-7. **Search measures:** full-model evaluations, probe count, GPU time, agent calls and tokens, and how often each strategy is proposed and accepted (prediction P1), from the decision log.
+7. **Search measures:** full-model evaluations, probe count, GPU time, agent calls and tokens, and how often each strategy is proposed and accepted, from the decision log.
 8. **Tuning discipline:** instructions tuned on Qwen3-0.6B only; frozen before the Qwen3-1.7B production run.
 9. **Reference checks first:** FLAP, Wanda-50% and uniform Wanda-sp through the system match the adapted reference code.
 

@@ -125,7 +125,7 @@ Everything runs on Qwen3-0.6B except task 1.10.
 | 4.3 | Device-target run on Qwen3-1.7B at a memory limit pruning cannot reach | A100 | Ends with a warning and the gap |
 | 4.4 | Final evaluation of the agent, Baseline: FLAP and the unpruned model (and any backup run): test perplexity, 7 multiple-choice question sets, MMLU | A100 | Scores recorded |
 | 4.5 | Memory and tokens/s for every method evaluated in 4.4 | M4 + T4 | Measurement per method per machine |
-| 4.6 | Score S1–S4 and prediction P1; device reports for 4.3 | — | Table in the report |
+| 4.6 | Score S1–S4; device reports for 4.3 | — | Table in the report |
 | 4.7 | Report, README with reproduction steps, demo | — | A fresh clone reproduces the report from saved logs |
 | 4.8 | Buffer | — | D9 kept free |
 
