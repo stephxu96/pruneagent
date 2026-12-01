@@ -2,6 +2,9 @@
 
     scripts/colab_job.sh pa-t4-finalspeed T4 scripts/colab_final_speed.py results/final_speed/colab_t4.json
 
+PLAN and PREFIX pick the run: the 20% run used the defaults (plans/final_agent_qwen3-1.7b.json, no prefix); the 10%
+run uses plans/final_agent_qwen3-1.7b_10pct.json with prefix "10pct" (result: results/final_speed/colab_t4_10pct.json).
+
 Clones `main` (BRANCH below), installs the locked project, rebuilds the data cache and checks it against the
 committed manifest, then runs scripts/final_speed_session.sh t4 cuda (device test, then the original model, the
 agent's model and Baseline: FLAP at the same size, twice each; pruning scores are computed on the VM from the same
@@ -17,6 +20,8 @@ from pathlib import Path
 REPO = "https://github.com/stephxu96/pruneagent.git"
 BRANCH = "main"
 MODEL = "Qwen/Qwen3-1.7B-Base"
+PLAN = "plans/final_agent_qwen3-1.7b_10pct.json"
+PREFIX = "10pct"
 
 
 def sh(cmd: list[str]) -> None:
@@ -58,7 +63,7 @@ def main() -> None:
             json.dump(combined, f, indent=2)
 
     try:
-        sh(["bash", "scripts/final_speed_session.sh", "t4", "cuda"])
+        sh(["bash", "scripts/final_speed_session.sh", "t4", "cuda", PLAN, PREFIX])
     finally:
         collect()
     print(json.dumps({k: {m: v[m]["median"] for m in ("prefill_tok_s", "decode_tok_s") if m in v}
