@@ -16,11 +16,7 @@ You have {rounds_left} rounds left. {stop_rule}
 
 Candidates are your experiments: make them test different ideas, not small
 variations of one idea. Small steps let you re-measure before committing
-further. Choices in one candidate interact: together they often do more damage
-than the sum of their separate measurements. Reaching the limit in fewer
-rounds earns nothing; only perplexity at the limit counts. You can return to
-an earlier kept plan, but a later step cannot undo the damage of an earlier
-one.
+further. {return_rule}
 
 The three methods (one step each):
 - narrow_mlp: removes 10% of the layer's original feed-forward width. Frees
@@ -31,6 +27,11 @@ The three methods (one step each):
 
 Steps free different amounts of memory. Judge a step by perplexity increase
 per MB freed, not by perplexity increase alone.
+
+A large step can look best per MB only because nothing else of its size was
+tried. When you propose a large step, such as drop_layer, also propose a
+candidate that frees about the same memory with smaller steps spread over
+several layers, so the two are measured side by side.
 
 Your evidence, from least to most current:
 - Quick tests: estimated damage for each layer and method. In our tests they

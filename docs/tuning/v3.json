@@ -1,0 +1,21 @@
+{
+ "version": "v3",
+ "date": "2026-12-01",
+ "approved_by": "Steph, 2026-12-01 (\"yes because this is literally such a basic mistake AI made\")",
+ "based_on": "v1 (the frozen production instructions; the earlier v2 of 2026-11-19 was not kept)",
+ "evidence_runs": ["20261201-1619-qwen3-1.7b-codex (10%, v1)"],
+ "diagnosis": {
+  "behaviour": "The agent compared a whole-layer removal only with much smaller steps, so the keep-or-undo check (smallest perplexity rise per MB freed) kept the layer removal.",
+  "evidence": [
+   "round 3: drop layer 14 (100.7 MB, rise per MB 0.576e-3) and drop layer 13 (100.7 MB) against one attention group (3.1 MB); layer 14 kept",
+   "round 4: three layer removals only; layer 13 kept",
+   "round 6: 16 narrow_mlp steps spread over layers 2-27 freed 125.8 MB at rise per MB 0.447e-3, cheaper than either kept layer removal",
+   "the two layer removals took the gate perplexity from 11.66 to 13.08 of the run's final 13.83; FLAP at the same size: 13.21"
+  ],
+  "cause_in_instructions": true
+ },
+ "edit": "After 'Judge a step by perplexity increase per MB freed, not by perplexity increase alone.': A large step can look best per MB only because nothing else of its size was tried. When you propose a large step, such as drop_layer, also propose a candidate that frees about the same memory with smaller steps spread over several layers, so the two are measured side by side.",
+ "within_the_plan": "Names no layer and forbids no method; no model-specific numbers; makes the existing check compare like with like.",
+ "how_judged": "Behaviour: a large step is proposed together with a spread-out candidate of similar size. Quality: the run's gate perplexity and the tuning score (validation windows the search never used), not the test text. Run-to-run spread is large (docs/tuning/finding.md), so one run per version shows behaviour, not a quality difference.",
+ "confirm_signal": "In v3 runs, rounds that propose drop_layer also propose a spread-out candidate freeing a similar amount of memory."
+}

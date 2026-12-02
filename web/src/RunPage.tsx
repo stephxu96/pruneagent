@@ -565,7 +565,7 @@ export const SET_NAMES: Record<string, [string, string]> = {
   rte: ["RTE", "does one sentence imply another"],
 };
 
-type EvalState = "done" | "running" | "waiting" | "failed" | "none";
+type EvalState = "done" | "running" | "waiting" | "paused" | "failed" | "none";
 
 /** Evaluation, the step after the run (docs/APP_DESIGN.md §2.2): the unseen-text test (perplexity) and the quiz
  * questions (accuracy), each against the original model and the standard method at the same size. */
@@ -591,6 +591,7 @@ function Evaluation({ runId, results, onResults }: {
     // a check saves after each model: results alone don't mean it is complete while its job is still going
     if (j?.status === "running" && (j.kind === kind || j.steps?.[j.step ?? 0]?.name === kind)) return "running";
     if (j && (j.status === "queued" || j.status === "running")) return "waiting";
+    if (j?.status === "stopped") return "paused";
     if (done) return "done";
     if (j?.status === "failed") return "failed";
     return "none";
@@ -613,20 +614,29 @@ function Evaluation({ runId, results, onResults }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [busy, runId]);
   const start = (kind: string) => api(`/api/runs/${runId}/checks/${kind}`, { method: "POST" }).then(refresh).catch(() => undefined);
+  // a running check pauses (it picks up where it stopped); a queued one is cancelled (the same as on the Jobs page)
+  const stop = (kind: string) => {
+    const j = jobOf(kind);
+    if (j) api(`/api/jobs/${j.id}/stop`, { method: "POST" }).then(refresh).catch(() => undefined);
+  };
+  const resume = (kind: string) => {
+    const j = jobOf(kind);
+    if (j) api(`/api/jobs/${j.id}/continue`, { method: "POST" }).then(refresh).catch(() => undefined);
+  };
   return (
     <section className="evaluation">
       <h2>Evaluation</h2>
       <div className="eval-grid">
-        <EvalCard title="Perplexity check" what="Unseen text" state={text} onRun={() => start("heldout")}
+        <EvalCard title="Perplexity check" what="Unseen text" state={text} onRun={() => start("heldout")} onStop={() => stop("heldout")} onResume={() => resume("heldout")}
                   progress={progress("heldout", Object.keys(results?.heldout ?? {}).length)}>
           {results?.heldout && <ResultBars held={results.heldout} />}
         </EvalCard>
-        <EvalCard title="Accuracy check" what="18,904 questions" state={quiz} onRun={() => start("accuracy")}
+        <EvalCard title="Accuracy check" what="18,904 questions" state={quiz} onRun={() => start("accuracy")} onStop={() => stop("accuracy")} onResume={() => resume("accuracy")}
                   progress={progress("accuracy", Object.keys(results?.accuracy ?? {}).length)}>
           {results?.accuracy && <QuizResult acc={results.accuracy} />}
         </EvalCard>
         <EvalCard title="Knowledge check" what="14,042 general-knowledge questions (MMLU), about 3 hours" state={know}
-                  onRun={() => start("mmlu")} progress={progress("mmlu", Object.keys(results?.knowledge ?? {}).length)}>
+                  onRun={() => start("mmlu")} onStop={() => stop("mmlu")} onResume={() => resume("mmlu")} progress={progress("mmlu", Object.keys(results?.knowledge ?? {}).length)}>
           {results?.knowledge && <KnowledgeResult k={results.knowledge} />}
         </EvalCard>
       </div>
@@ -651,15 +661,17 @@ function checkProgress(output: string, past: (number | null)[], done: number): s
   return `${model}. Expected to finish around ${at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
 }
 
-function EvalCard({ title, what, state, onRun, progress, children }: {
+function EvalCard({ title, what, state, onRun, onStop, onResume, progress, children }: {
   title: string;
   what: string;
   state: EvalState;
   onRun: () => void;
+  onStop: () => void;
+  onResume: () => void;
   progress?: string;
   children: React.ReactNode;
 }) {
-  const badge = { done: ["done", "Completed"], running: ["running", "In progress"], waiting: ["", "Queued"],
+  const badge = { done: ["done", "Completed"], running: ["running", "In progress"], waiting: ["", "Queued"], paused: ["paused", "Paused"],
                   failed: ["failed", "Failed"], none: ["", "Not started"] }[state];
   return (
     <div className="eval-card">
@@ -671,8 +683,12 @@ function EvalCard({ title, what, state, onRun, progress, children }: {
         <span className={`badge ${badge[0]}`}>{badge[1]}</span>
       </div>
       {state === "done" ? children
-        : state === "running" ? <p className="muted">{progress}</p>
-        : state === "waiting" ? <p className="muted">Starts when the Mac is free</p>
+        : state === "running" ? <div className="eval-act"><p className="muted">{progress}</p>
+            <button className="secondary" onClick={onStop}>Pause</button></div>
+        : state === "waiting" ? <div className="eval-act"><p className="muted">Starts when the Mac is free</p>
+            <button className="secondary" onClick={onStop}>Cancel</button></div>
+        : state === "paused" ? <div className="eval-act"><p className="muted">Picks up where it stopped</p>
+            <button className="secondary" onClick={onResume}>Resume</button></div>
         : <button className="secondary" onClick={onRun}>
             {state === "failed" ? "Re-run" : "Run"}
           </button>}

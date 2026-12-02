@@ -1166,7 +1166,7 @@ def run_cmd(
     root: Annotated[Path, typer.Option(help="Directory holding the runs.")] = Path("runs"),
     run_id: Annotated[str | None, typer.Option(help="Run id (default: <date>-<time>-<model>-<backend>).")] = None,
     instructions: Annotated[str, typer.Option(
-        help="Agent instructions version: v1, v2, ... (src/pruneagent/prompts/instructions_<version>.txt).")] = "v1",
+        help="Agent instructions version: v1, v2, ... (src/pruneagent/prompts/instructions_<version>.txt).")] = "v3",
     search: Annotated[str, typer.Option(
         help="Search strategy (src/pruneagent/search.py): multi_layer (several layers per step) or layer_by_layer "
              "(one layer per step).")] = "multi_layer",
