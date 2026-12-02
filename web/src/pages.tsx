@@ -61,12 +61,29 @@ export function HomePage() {
               <dt>Strategy</dt>
               <dd>{r.search_label}</dd>
             </dl>
+            <RunStamp id={r.id} created={r.created} />
             <span className="go">Open →</span>
           </a>
         ))}
       </div>
     </div>
   );
+}
+
+// which run a card is: its ID and when it started, so runs can be told apart and found again
+function RunStamp({ id, created }: { id: string; created?: string }) {
+  return (
+    <div className="run-stamp">
+      {created && <span>Started {startedText(created)}</span>}
+      <code>{id}</code>
+    </div>
+  );
+}
+
+// local date and time a run started, e.g. "Nov 19, 9:33 PM"
+function startedText(iso: string): string {
+  const d = new Date(iso);
+  return isNaN(d.getTime()) ? iso : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
 const STEP_NAMES: Record<string, string> = { run: "Pruning", heldout: "Evaluating: unseen text", accuracy: "Evaluating: question sets" };
@@ -94,9 +111,11 @@ function ActiveCard({ job, run }: { job: Job; run?: RunSummary }) {
 
 export function ComparePage() {
   const [data, setData] = useState<Compare | null>(null);
+  const [started, setStarted] = useState<Record<string, string>>({});
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
     api<Compare>("/api/compare").then(setData).catch((e) => setErr(String(e)));
+    api<RunSummary[]>("/api/runs").then((rs) => setStarted(Object.fromEntries(rs.map((r) => [r.id, r.created])))).catch(() => undefined);
   }, []);
   if (err) return <p className="error">{err}</p>;
   if (!data) return <p className="muted">Loading…</p>;
@@ -122,6 +141,7 @@ export function ComparePage() {
             )}
             <div className="m-label">Unseen text</div>
             <ResultBars held={{ unpruned: r.original, agent: r.agent, "Baseline: FLAP": r.flap }} />
+            <RunStamp id={r.id} created={started[r.id]} />
             <a href={`#/run/${r.id}`}>Replay →</a>
           </div>
         ))}

@@ -485,3 +485,6 @@ pre.code { background: var(--bg); border: 1px solid var(--line); border-radius: 
 @media (max-width: 640px) {
   .final .table { display: block; overflow-x: auto; }
 }
+
+.run-stamp { display: flex; flex-direction: column; gap: 2px; margin: 0.5rem 0; font-size: 13px; color: var(--ink-3); }
+.run-stamp code { font-size: 12px; overflow-wrap: anywhere; }
