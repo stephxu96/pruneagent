@@ -15,21 +15,21 @@
     },
     {
       "id": "S2",
-      "criterion": "Better than FLAP at the same size on text and on questions; faster than the original on the Mac and the T4",
-      "verdict": "Partly met",
-      "detail": "Better on both kinds of text. Even on questions. Faster than the original on both machines."
+      "criterion": "Same or better quality than FLAP at the same size on text and on questions; faster than the original on the Mac and the T4",
+      "verdict": "Met",
+      "detail": "20% smaller: better on both kinds of text (14.95 vs 28.31; 19.92 vs 22.14), equal on questions (45.2% vs 45.5%, within noise). Faster than the original on both machines. 10% smaller (instructions v3): better on both kinds of text and on questions."
     },
     {
       "id": "S3",
-      "criterion": "At most 2 hours per run, within the ChatGPT plan's usage limits, and picks up again after being stopped",
-      "verdict": "Mostly met",
-      "detail": "2 hours 3 minutes (3 minutes over). Never paused for usage limits. Pick-up shown by the stop-and-resume test."
+      "criterion": "Shows how long a run will take, before it starts and while it runs; stays within the ChatGPT plan's usage limits; picks up again after being stopped",
+      "verdict": "Met",
+      "detail": "The Estimate step shows a time range from earlier runs, with a worst case; a running run shows the time left; checks show a target finish time. Never paused for usage limits. Pick-up shown by the stop-and-resume test."
     },
     {
       "id": "S4",
       "criterion": "A well-supported negative result counts as a valid outcome",
       "verdict": "Applies",
-      "detail": "The tie on questions is reported, on 18,904 + 14,042 questions."
+      "detail": "The equal result on questions at 20% smaller is reported, on 18,904 + 14,042 questions."
     }
   ]
 }

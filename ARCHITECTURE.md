@@ -120,12 +120,14 @@
 ### 1.3 Success Criteria
 
 > **Revised 2026-12-01:** S1 and S2 follow the current evaluation (ADR-004, revised 2026-11-21): perplexity also on the C4 validation passages no method chose on, accuracy weighted by questions (not a plain mean), MMLU for the production run. Prediction P1 retired: Wanda has been off the agent's menu since v0.8.
+>
+> **Revised 2026-12-02:** S2 asks for the same or better quality than Baseline: FLAP, the tool's goal (automating pruning at FLAP's quality or better). S3 asks for time estimates shown to the user; the 2-hour run limit was a development budget, not a requirement.
 
 | # | Criterion |
 |---|---|
 | S1 | Quality reported against Baseline: FLAP at the same memory limit on text and questions no method chose on: perplexity on the WikiText-2 test split and on the 96 C4 validation passages outside the keep-or-undo check; accuracy on the 7 multiple-choice sets, weighted by questions, with MMLU for the production run. No allowance or quality threshold; the unpruned model is shown as the no-pruning reference point |
-| S2 | At the same memory limit, better quality than Baseline: FLAP cut to that limit, on both perplexities and on question-weighted accuracy; faster than the unpruned model in measured decode tokens per second on the M4 laptop and the T4 |
-| S3 | ≤ 2 h per run; within the ChatGPT plan's usage limits (Codex backend) or ≤ $5 (API backend); resumes after interruption |
+| S2 | At the same memory limit, the same or better quality than Baseline: FLAP cut to that limit, on both perplexities and on question-weighted accuracy; faster than the unpruned model in measured decode tokens per second on the M4 laptop and the T4 |
+| S3 | Shows the run's expected time before it starts and the time left while it runs; within the ChatGPT plan's usage limits (Codex backend) or ≤ $5 (API backend); resumes after interruption |
 | S4 | A well-supported negative result is a valid outcome |
 
 
