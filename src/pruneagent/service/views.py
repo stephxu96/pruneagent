@@ -1,33 +1,26 @@
 """Read-only views of runs for the web application (ADR-008).
 
-Everything here reads files the tools already write (the run store, `decisions.jsonl`, `heldout.json`,
-`accuracy.json`, the FLAP curve) and reshapes them as JSON for the browser. No pruning, evaluation or decision
-logic: if a number is not in a tool's output, it is not shown.
+Everything here reads what the tools already saved in the project database (ADR-010: the run store, the checks,
+speed tests, the FLAP curve, the final experiment) and reshapes it as JSON for the browser. No pruning, evaluation
+or decision logic: if a number is not in a tool's output, it is not shown.
 """
 
 from __future__ import annotations
 
 import functools
-import json
 import logging
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
+from pruneagent import db, evals, importer, mc
 from pruneagent import estimate as E
-from pruneagent import mc
 from pruneagent import plan as P
 from pruneagent import runstore as R
 from pruneagent.search import get as search_strategy
 
 MB = 1e6
 log = logging.getLogger(__name__)
-
-
-def _read_json(path: Path) -> dict | None:
-    try:
-        return json.loads(path.read_text())
-    except (FileNotFoundError, json.JSONDecodeError):
-        return None
 
 
 def _layers(plan: dict) -> list[dict]:
@@ -40,6 +33,7 @@ def _layers(plan: dict) -> list[dict]:
 
 def _summary(store: R.RunStore) -> dict:
     info = store.info()
+    checks = evals.checks_of(store.root, store.run_id)
     cfg = store.run_config()
     kept = store.accepted()
     dense, last = (kept[0], kept[-1]) if kept else (None, None)
@@ -61,7 +55,7 @@ def _summary(store: R.RunStore) -> dict:
         "now_mb": last.weight_bytes / MB if last else None,
         "original_error": dense.val_ppl if dense else None,
         "now_error": last.val_ppl if last else None,
-        "has_heldout": (store.dir / "heldout.json").exists(),
+        "has_heldout": "heldout" in checks,
         "settings": {
             "device": cfg.device.name,
             "agent": " ".join(x for x in (cfg.agent_backend.capitalize(), cfg.agent_model, cfg.agent_reasoning_effort) if x),
@@ -78,7 +72,7 @@ def _summary(store: R.RunStore) -> dict:
             "sample_text": f"{cfg.calibration.dataset.upper()}, {cfg.calibration.n_samples} passages",
             "test_passages": cfg.gate_windows,
         },
-        "has_accuracy": (store.dir / "accuracy.json").exists(),
+        "has_accuracy": "accuracy" in checks,
         "has_model": (store.dir / "model.zip").exists(),
         "model_mb": (store.dir / "model.zip").stat().st_size / MB if (store.dir / "model.zip").exists() else None,
     }
@@ -143,7 +137,7 @@ def _mac_mb(cfg, plan) -> float | None:
 def run_detail(root: Path, run_id: str) -> dict:
     store = R.RunStore.open(run_id, root)
     run_cfg = store.run_config()
-    setup = _read_json(store.dir / "setup.json") or {}
+    setup = store.setup() or {}
     try:
         cfg = _config(run_cfg.model_id, setup.get("revision"))
     except OSError:  # offline and not cached: no MAC figures
@@ -152,9 +146,7 @@ def run_detail(root: Path, run_id: str) -> dict:
     first = _layers(kept[0].plan) if kept else []
     state = store.load_checkpoint() or {}
     base = state.get("baseline")
-    rounds = []
-    if store.log_path.exists():
-        rounds = [_round(json.loads(line)) for line in store.log_path.read_text().splitlines() if line.strip()]
+    rounds = [_round(r) for r in store.log_records()]
     return {
         **_summary(store),
         "mac_context": E.DEFAULT_CONTEXT,
@@ -185,12 +177,10 @@ def run_detail(root: Path, run_id: str) -> dict:
 
 
 def run_results(root: Path, run_id: str) -> dict:
-    """Checks made after the run on text it never saw (`heldout.json`), on question sets (`accuracy.json`) and on
-    general knowledge (`mmlu.json`, started on its own)."""
-    d = R.RunStore.open(run_id, root).dir
-    held = _read_json(d / "heldout.json")
-    acc = _read_json(d / "accuracy.json")
-    mm = _read_json(d / "mmlu.json")
+    """Checks made after the run on text it never saw (heldout), on question sets (accuracy) and on general
+    knowledge (mmlu, started on its own)."""
+    with closing(db.connect(root)) as con:
+        held, acc, mm = (evals.read_check(con, run_id, k) for k in ("heldout", "accuracy", "mmlu"))
     out: dict = {"heldout": None, "accuracy": None, "knowledge": None}
     if mm:
         out["knowledge"] = {name: {"overall": r["overall"], "groups": r.get("groups", {})}
@@ -207,8 +197,8 @@ def run_results(root: Path, run_id: str) -> dict:
     return out
 
 
-def compare(root: Path, curve_file: Path) -> dict:
-    """Every finished run with a held-out check, next to FLAP's measured curve over memory cuts."""
+def compare(root: Path, curve_model: str) -> dict:
+    """Every finished run with a held-out check, next to FLAP's measured curve over memory cuts (of `curve_model`)."""
     runs = []
     for s in list_runs(root):
         if not s["has_heldout"]:
@@ -221,7 +211,8 @@ def compare(root: Path, curve_file: Path) -> dict:
                      "search_label": s["search_label"],
                      "agent": held.get("agent"), "flap": held.get("Baseline: FLAP"),
                      "original": held.get("unpruned"), "quiz": quiz or None})
-    curve = _read_json(curve_file)
+    with closing(db.connect(root)) as con:
+        curve = evals.read_flap_curve(con, curve_model)
     flap_curve = [] if not curve else sorted(
         ({"cut": v["memory_cut"], "test_error": v["test_ppl"]} for v in curve["results"].values()),
         key=lambda p: p["cut"])
@@ -243,12 +234,12 @@ def _median(xs: list[float]) -> float | None:
     return xs[mid] if len(xs) % 2 else (xs[mid - 1] + xs[mid]) / 2
 
 
-def _speed(speed_dir: Path, run_id: str) -> dict:
-    """Speed and memory per device and method, for one run's models (scripts/final_speed.py output).
+def _speed(root: Path, run_id: str) -> dict:
+    """Speed and memory per device and method, for one run's models (scripts/final_speed.py).
 
-    Each file is one sitting of 5 timed runs; sittings of the same model are pooled and the median taken.
+    Each sitting is 5 timed runs; sittings of the same model are pooled and the median taken.
     Peak memory: the highest of the sittings."""
-    files = [d for d in (_read_json(p) for p in sorted(speed_dir.glob("*.json"))) if d and d.get("run") == run_id]
+    files = evals.load_speed(root, run_id)
     out: dict = {}
     for dev, label in DEVICES.items():
         per = {}
@@ -275,20 +266,16 @@ def _choices(store: R.RunStore) -> dict:
     outcomes: dict[str, int] = {}
     tokens = 0
     ai_seconds = 0.0
-    if store.log_path.exists():
-        for line in store.log_path.read_text().splitlines():
-            if not line.strip():
-                continue
-            r = json.loads(line)
-            outcomes[r.get("outcome") or "LEFT"] = outcomes.get(r.get("outcome") or "LEFT", 0) + 1
-            tokens += int(r.get("llm_tokens") or 0)
-            ai_seconds += float(r.get("llm_seconds") or 0)
-            for k, n in (r.get("strategies_used") or {}).items():
-                proposed[k] = proposed.get(k, 0) + n
-            gate = r.get("gate") or {}
-            if r.get("outcome") == "ACCEPT" and gate.get("chosen_candidate") is not None:
-                for ch in r["candidates"][gate["chosen_candidate"]]["choices"]:
-                    kept[ch["strategy"]] = kept.get(ch["strategy"], 0) + 1
+    for r in store.log_records():
+        outcomes[r.get("outcome") or "LEFT"] = outcomes.get(r.get("outcome") or "LEFT", 0) + 1
+        tokens += int(r.get("llm_tokens") or 0)
+        ai_seconds += float(r.get("llm_seconds") or 0)
+        for k, n in (r.get("strategies_used") or {}).items():
+            proposed[k] = proposed.get(k, 0) + n
+        gate = r.get("gate") or {}
+        if r.get("outcome") == "ACCEPT" and gate.get("chosen_candidate") is not None:
+            for ch in r["candidates"][gate["chosen_candidate"]]["choices"]:
+                kept[ch["strategy"]] = kept.get(ch["strategy"], 0) + 1
     return {"proposed": proposed, "kept": kept, "outcomes": outcomes, "ai_tokens": tokens,
             "ai_minutes": ai_seconds / 60}
 
@@ -303,10 +290,12 @@ def _shape(store: R.RunStore) -> dict | None:
     return {"mlp_full": mlp, "groups_full": max((x["groups"] for x in first), default=0), "mlp_step": P.mlp_step(mlp)}
 
 
-def final_results(root: Path, experiment_file: Path, speed_dir: Path) -> dict | None:
-    """The final experiment (results/final/experiment.json): for each listed run, quality on every test, speed and
-    memory on each machine, and how the agent cut; plus the success criteria. None when the file is missing."""
-    exp = _read_json(experiment_file)
+def final_results(root: Path, experiment: str = "final") -> dict | None:
+    """The final experiment (`experiment` tables; edited in results/final/experiment.json and brought in with
+    `pruneagent db import`): for each listed run, quality on every test, speed and memory on each machine, and how
+    the agent cut; plus the success criteria. None when there is none."""
+    with closing(db.connect(root)) as con:
+        exp = importer.read_experiment(con, experiment)
     if not exp:
         return None
     runs = []
@@ -317,9 +306,8 @@ def final_results(root: Path, experiment_file: Path, speed_dir: Path) -> dict | 
             continue
         store = R.RunStore.open(run_id, root)
         s = _summary(store)
-        held = _read_json(store.dir / "heldout.json") or {}
-        acc = _read_json(store.dir / "accuracy.json") or {}
-        mm = _read_json(store.dir / "mmlu.json") or {}
+        with closing(db.connect(root)) as con:
+            held, acc, mm = (evals.read_check(con, run_id, k) or {} for k in ("heldout", "accuracy", "mmlu"))
         models = {}
         for name, key in METHODS:
             h = (held.get("results") or {}).get(key)
@@ -340,7 +328,7 @@ def final_results(root: Path, experiment_file: Path, speed_dir: Path) -> dict | 
             "search_label": s["search_label"], "state": s["state"],
             "started": s["created"], "ended": s["updated"], "rounds": s["round"],
             "models": models,
-            "speed": _speed(speed_dir, run_id),
+            "speed": _speed(root, run_id),
             "choices": _choices(store),
             "shape": _shape(store),
         })
@@ -371,7 +359,7 @@ def removal_order(root: Path, run_id: str) -> dict | None:
     Also returns weights per neuron and per attention unit, to show how much of a layer a step removed.
     None when the run's scores aren't on this computer."""
     store = R.RunStore.open(run_id, root)
-    setup = _read_json(store.dir / "setup.json") or {}
+    setup = store.setup() or {}
     path = Path(setup.get("scores") or "")
     if not path.is_file():
         return None

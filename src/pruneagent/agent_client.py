@@ -37,6 +37,7 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable
+from contextlib import closing
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -51,7 +52,7 @@ CODEX_REASONING_EFFORT = "high"
 INSTRUCTIONS_FILE = Path(__file__).with_name("codex_instructions.md")
 
 DEFAULT_CACHE_DIR = Path("runs/agent_cache")
-DEFAULT_LEDGER = Path("runs/agent_usage.jsonl")
+DEFAULT_LEDGER = Path("runs")  # the runs folder: calls go to its database
 # Codex home for the agent's calls: its saved sessions stay out of Steph's own Codex history. Its auth.json is a
 # link to the login in ~/.codex (or $CODEX_HOME). Override with PRUNEAGENT_CODEX_HOME.
 DEFAULT_CODEX_HOME = Path.home() / ".codex-pruneagent"
@@ -521,22 +522,55 @@ class Cache:
         tmp.replace(p)
 
 
-class Ledger:
-    """Append-only JSONL of calls: one line per attempt and per cache hit."""
+_CALL_COLUMNS = ("run_id", "tag", "key", "backend", "model", "reasoning_effort", "instructions_sha", "cached", "ok",
+                 "attempt", "seconds", "input_tokens", "cached_input_tokens", "output_tokens", "reasoning_tokens")
+_CALL_FLAGS = ("cached", "ok")
 
-    def __init__(self, path: Path | str = DEFAULT_LEDGER):
-        self.path = Path(path)
+
+def insert_call(con, entry: dict, imported: bool = False) -> None:
+    """One call record as an `ai_call` row: the usual fields as columns, the rest (usage limits, cost, error) as
+    JSON."""
+    cols = {k: entry.get(k) for k in _CALL_COLUMNS}
+    for k in _CALL_FLAGS:
+        if cols[k] is not None:
+            cols[k] = int(bool(cols[k]))
+    extra = {k: v for k, v in entry.items() if k not in _CALL_COLUMNS and k != "time"}
+    con.execute(f"INSERT INTO ai_call ({', '.join(cols)}, extra, imported, created) "
+                f"VALUES ({', '.join('?' * len(cols))}, ?, ?, ?)",
+                (*cols.values(), json.dumps(extra), int(imported), entry.get("time") or datetime.now(UTC).isoformat(timespec="seconds")))
+
+
+def call_entry(row) -> dict:
+    """An `ai_call` row back as the call record."""
+    out = {"time": row["created"]}
+    for k in _CALL_COLUMNS:
+        if row[k] is not None:
+            out[k] = bool(row[k]) if k in _CALL_FLAGS else row[k]
+    return {**out, **json.loads(row["extra"] or "{}")}
+
+
+class Ledger:
+    """Every AI call: one row per attempt and per cache hit, in the project database (`ai_call`, ADR-010).
+    `root` is the runs folder (a path ending in .jsonl names the old log file; its folder is used)."""
+
+    def __init__(self, root: Path | str = DEFAULT_LEDGER):
+        root = Path(root)
+        self.root = root.parent if root.suffix == ".jsonl" else root
 
     def append(self, entry: dict) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self.path.open("a") as f:
-            f.write(json.dumps(entry) + "\n")
+        from pruneagent import db
+
+        with closing(db.connect(self.root)) as con, con:
+            insert_call(con, entry)
 
     def entries(self, run_id: str | None = None) -> list[dict]:
-        if not self.path.is_file():
+        from pruneagent import db
+
+        if not db.path(self.root).exists():
             return []
-        out = [json.loads(line) for line in self.path.read_text().splitlines() if line.strip()]
-        return [e for e in out if run_id is None or e.get("run_id") == run_id]
+        with closing(db.connect(self.root)) as con:
+            q = "SELECT * FROM ai_call" + (" WHERE run_id = ?" if run_id is not None else "") + " ORDER BY call_id"
+            return [call_entry(r) for r in con.execute(q, (run_id,) if run_id is not None else ())]
 
     def totals(self, run_id: str | None = None) -> dict:
         """Calls sent (cache hits excluded), tokens and cost for one run (or all)."""

@@ -794,13 +794,13 @@ def probe_cmd(
     scores_path: Annotated[Path | None, typer.Option("--scores", help="Cached scores (computed if missing).")] = None,
     device: Annotated[str | None, typer.Option(help="cuda, mps or cpu (default: best available).")] = None,
     data_dir: Annotated[Path | None, typer.Option(help="Data cache (default: $PRUNEAGENT_CACHE or ./data_cache).")] = None,
-    out: Annotated[Path | None, typer.Option(help="Results JSON (default: results/probes/<model>__<device>"
-                                             "__<dtype>.json). Rewritten after every evaluation; "
-                                             "evaluations already in it are reused.")] = None,
+    out: Annotated[Path | None, typer.Option(help="Name of the quick-test table, as a path (default: "
+                                             "results/probes/<model>__<device>__<dtype>.json). Saved in the "
+                                             "project database after every evaluation; evaluations already "
+                                             "in it are reused.")] = None,
 ) -> None:
     """Layer probes for every strategy (the sensitivity table); with --ground-truth, check them against
     full-model validation perplexity (assumption A1)."""
-    import json
     import time
 
     from pruneagent import data as d
@@ -834,11 +834,12 @@ def probe_cmd(
               "probe_samples": samples, "probe_calib": d.calib_name(model), "scores": scores.meta,
               "capture_seconds": round(capture_s, 2), "probe_seconds": round(probe_s, 2),
               "table": {str(i): lp for i, lp in table.items()}}
-    previous = json.loads(out.read_text()) if out.exists() else {}
+    from pruneagent import inputs
+
+    previous = inputs.load("probes", out) or {}
 
     def save() -> None:
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps(record, indent=2) + "\n")
+        inputs.save("probes", out, record)
 
     save()
     if ground_truth:
@@ -867,24 +868,21 @@ def probe_cmd(
         typer.echo(f"  Spearman, all {c['n']} pairs: {c.get('all', float('nan')):.3f}")
         for s, v in c["per_strategy"].items():
             typer.echo(f"  Spearman, {s:24s} {v['spearman']:.3f}  (Block Influence {v['spearman_block_influence']:.3f})")
-    typer.echo(f"Saved {out}")
+    typer.echo(f"Saved quick tests {inputs.name_of(out)}")
 
 
 @app.command("device-test")
 def device_test_cmd(
-    name: Annotated[str, typer.Option(help="Target name, e.g. m4 or t4 (also the file name).")],
+    name: Annotated[str, typer.Option(help="Target name, e.g. m4 or t4 (what runs look it up by).")],
     device: Annotated[str | None, typer.Option(help="cuda, mps or cpu (default: best available).")] = None,
     copy_mb: Annotated[int, typer.Option(help="Size of the copied buffer in MiB.")] = 1024,
     matmul_n: Annotated[int, typer.Option(help="Square fp16 matmul size.")] = 4096,
     repeats: Annotated[int, typer.Option(help="Timed repeats of each test.")] = 5,
-    results: Annotated[Path, typer.Option(help="Directory for the device-target JSON.")] = Path(
-        "results/speed/devices"),
+    root: Annotated[Path, typer.Option(help="Runs folder whose database keeps the device profile.")] = Path("runs"),
 ) -> None:
     """Measure the device's memory bandwidth (copy) and fp16 compute (matmul); save them as a device target."""
-    import json
-
     from pruneagent import evaluate as ev
-    from pruneagent import speed
+    from pruneagent import inputs, speed
 
     device = device or ev.pick_device()
     test = speed.device_test(device, copy_mb=copy_mb, matmul_n=matmul_n, repeats=repeats)
@@ -892,10 +890,8 @@ def device_test_cmd(
     typer.echo(f"{name} ({target['device_name']}, {device}): bandwidth {target['bandwidth_gbs']} GB/s "
                f"(spread {test['bandwidth']['spread']:.2%}), compute {target['compute_tflops']} TFLOPs "
                f"(spread {test['compute']['spread']:.2%})")
-    results.mkdir(parents=True, exist_ok=True)
-    out = results / f"{name}.json"
-    out.write_text(json.dumps(target, indent=2) + "\n")
-    typer.echo(f"Saved {out}")
+    inputs.save_device(target, name, root)
+    typer.echo(f"Saved device profile {name}")
 
 
 @app.callback()
@@ -1308,7 +1304,7 @@ def resume_cmd(
 @app.command("limits")
 def limits_cmd(
     calls: Annotated[int, typer.Option(help="Agent calls the run would make.")] = 60,
-    ledger: Annotated[Path, typer.Option(help="The agent usage ledger.")] = Path("runs/agent_usage.jsonl"),
+    ledger: Annotated[Path, typer.Option(help="The runs folder whose database holds the AI calls.")] = Path("runs"),
 ) -> None:
     """Show the latest Codex usage-limit reading and whether a run of CALLS agent calls fits (no call is made)."""
     from pruneagent import agent_client as AC
@@ -1487,6 +1483,13 @@ def save_cmd(
         for f in sorted(out.iterdir()):
             z.write(f, f"{run_id}-model/{f.name}")
     tmp.replace(store.dir / MODEL_ZIP)
+    from contextlib import closing
+
+    from pruneagent import db
+
+    with closing(db.connect(store.root)) as con, con:  # the database points at the large file (ADR-010)
+        con.execute("INSERT OR REPLACE INTO blob (kind, path, bytes, created) VALUES ('model_zip', ?, ?, ?)",
+                    (str(store.dir / MODEL_ZIP), (store.dir / MODEL_ZIP).stat().st_size, db.now()))
     typer.echo(f"Saved {store.dir / MODEL_ZIP} ({size / 1e6:,.1f} MB of weights)", err=True)
 
 
@@ -1501,3 +1504,67 @@ def report_cmd(
     from pruneagent import report
 
     typer.echo(f"Report: {report.write(root, run_id, out)}")
+
+
+# ------------------------------------------------------------------------------- the project database (ADR-010)
+
+db_app = typer.Typer(help="The project database (runs/pruneagent.sqlite): import old files, export, back up.",
+                     no_args_is_help=True)
+app.add_typer(db_app, name="db")
+
+
+@db_app.command("import")
+def db_import_cmd(
+    root: Annotated[Path, typer.Option(help="Runs folder that holds the database.")] = Path("runs"),
+    repo: Annotated[Path, typer.Option(help="Project folder (for results/).")] = Path("."),
+    folder: Annotated[Path | None, typer.Option(help="A run folder written by `db export`, instead of the old "
+                                                "files.")] = None,
+) -> None:
+    """Read the old files (run folders, check results, speed tests, the FLAP curve, quick tests, device profiles,
+    AI calls, jobs, results/final/experiment.json) into the database. Safe to run again: nothing is duplicated and
+    nothing newer is overwritten. Also how an edited experiment.json, or a speed test from Colab, comes in."""
+    from pruneagent import importer
+
+    if folder is not None:
+        typer.echo(f"Imported run {importer.import_export(root, folder)}")
+        return
+    out = importer.import_all(root, repo)
+    typer.echo(f"Runs imported: {len(out['runs'])}; runs with checks read: {len(out['checks'])}; speed sittings "
+               f"added: {out['speed_sittings']}; devices: {out['devices']}; input tables: {out['input_tables']}; "
+               f"FLAP curves added: {out['flap_curves']}; AI calls: {out['ai_calls']}; jobs: {out['workflows']}; "
+               f"experiment: {out.get('experiment', 'unchanged')}")
+
+
+@db_app.command("export")
+def db_export_cmd(
+    run_id: Annotated[str, typer.Argument(help="The run to export.")],
+    out: Annotated[Path | None, typer.Option(help="Folder to write (default: exports/<run-id>).")] = None,
+    root: Annotated[Path, typer.Option(help="Runs folder that holds the database.")] = Path("runs"),
+) -> None:
+    """Write one run as readable files (run.json, decisions.jsonl, plans/, each check, speed/, model.zip), to hand
+    on or archive; `pruneagent db import --folder` reads it back."""
+    from pruneagent import importer
+
+    typer.echo(f"Exported to {importer.export_run(root, run_id, out or Path('exports') / run_id)}")
+
+
+@db_app.command("backup")
+def db_backup_cmd(
+    root: Annotated[Path, typer.Option(help="Runs folder that holds the database.")] = Path("runs"),
+) -> None:
+    """An online copy of the database to runs/backups/ (the last 7 are kept)."""
+    from pruneagent import db
+
+    typer.echo(f"Backed up to {db.backup(root, 'manual')}")
+
+
+@db_app.command("archive")
+def db_archive_cmd(
+    root: Annotated[Path, typer.Option(help="Runs folder that holds the database.")] = Path("runs"),
+) -> None:
+    """Move the old files under runs/ that the database replaced to runs/archive-pre-010/ (refuses if a run folder
+    is not imported yet). The committed files under results/ stay, as exports."""
+    from pruneagent import importer
+
+    moved = importer.archive(root)
+    typer.echo(f"Moved {len(moved)} files and folders to {root / importer.ARCHIVE}")

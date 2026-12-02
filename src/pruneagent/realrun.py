@@ -70,7 +70,7 @@ class SetupError(Exception):
 
 @dataclass
 class Setup:
-    """Where a run's parts come from, beyond its `RunConfig`; saved as `runs/<run-id>/setup.json`."""
+    """Where a run's parts come from, beyond its `RunConfig`; saved with the run (`run.setup` in the database)."""
 
     device: str  # torch device: mps, cuda or cpu
     scores: str  # cached scores file (computed there if missing)
@@ -81,11 +81,18 @@ class Setup:
     prompt_builder: str | None = PROMPT_BUILDER  # "module:function"; None: the graph's placeholder
 
     def save(self, run_dir: Path) -> None:
-        (Path(run_dir) / SETUP_FILE).write_text(json.dumps(dataclasses.asdict(self), indent=2) + "\n")
+        from pruneagent import runstore
+
+        runstore.RunStore(run_dir).set_setup(dataclasses.asdict(self))
 
     @classmethod
     def load(cls, run_dir: Path) -> Setup:
-        return cls(**json.loads((Path(run_dir) / SETUP_FILE).read_text()))
+        from pruneagent import runstore
+
+        setup = runstore.RunStore(run_dir).setup()
+        if setup is None:
+            raise FileNotFoundError(f"run {Path(run_dir).name} has no setup saved")
+        return cls(**setup)
 
 
 def _slug(model_id: str) -> str:
@@ -94,14 +101,17 @@ def _slug(model_id: str) -> str:
     return d.slug(model_id)
 
 
-def _find(directory: Path, model_id: str, device: str, dtype: str, suffix: str) -> Path:
-    """`<dir>/<model>__<device>__<dtype><suffix>`, else the same model and dtype from another device, else the
-    preferred name (which may not exist)."""
+def _find(kind: str, directory: Path, model_id: str, device: str, dtype: str, suffix: str) -> Path:
+    """`<dir>/<model>__<device>__<dtype><suffix>` when that table is in the database, else the same model and dtype
+    from another device, else the preferred name (which may not exist). Tables are looked up by name (inputs.py)."""
+    from pruneagent import inputs
+
     preferred = directory / f"{_slug(model_id)}__{device}__{dtype}{suffix}"
-    if preferred.exists():
+    if inputs.exists(kind, preferred):
         return preferred
-    others = sorted(directory.glob(f"{_slug(model_id)}__*__{dtype}{suffix}"))
-    return others[0] if others else preferred
+    stem, end = f"{_slug(model_id)}__", f"__{dtype}{suffix.removesuffix('.json')}"
+    others = [n for n in inputs.names(kind) if n.startswith(stem) and n.endswith(end) and n.count("__") == end.count("__") + 1]
+    return directory / f"{others[0]}.json" if others else preferred
 
 
 def make_setup(model_id: str, device: str, dtype: str = "float16", data_dir: Path | None = None,
@@ -113,8 +123,8 @@ def make_setup(model_id: str, device: str, dtype: str = "float16", data_dir: Pat
     data_dir = Path(data_dir) if data_dir else d.cache_dir()
     entry = d.read_manifest(data_dir)["entries"].get(d.calib_name(model_id), {})
     scores = scores or SCORES_DIR / f"{_slug(model_id)}__{device}__{dtype}.safetensors"
-    probes = probes or _find(PROBES_DIR, model_id, device, dtype, ".json")
-    damage = damage or _find(DAMAGE_DIR, model_id, device, dtype, DAMAGE_SUFFIX)
+    probes = probes or _find("probes", PROBES_DIR, model_id, device, dtype, ".json")
+    damage = damage or _find("damage", DAMAGE_DIR, model_id, device, dtype, DAMAGE_SUFFIX)
     return Setup(device=device, scores=str(Path(scores).resolve()), probes=str(Path(probes).resolve()),
                  damage=str(Path(damage).resolve()), data_dir=str(data_dir.resolve()),
                  revision=(entry.get("tokenizer") or {}).get("revision"), prompt_builder=prompt_builder)
@@ -122,12 +132,14 @@ def make_setup(model_id: str, device: str, dtype: str = "float16", data_dir: Pat
 
 def device_target(device: str, target: str | None = None) -> E.DeviceTarget:
     """The device target for the speed estimate: `target` (a preset, a JSON file or JSON), else the measured
-    device file for this device (results/speed/devices/m4.json on the Mac), else its datasheet preset."""
+    device profile for this device (`pruneagent device-test`, "m4" on the Mac), else its datasheet preset."""
+    from pruneagent import inputs
+
     if target:
         return E.load_target(target)
     name = TARGET_FOR_DEVICE.get(device, "m4")
-    measured = DEVICES_DIR / f"{name}.json"
-    return E.load_target(str(measured) if measured.exists() else name)
+    measured = inputs.device(name)
+    return E.load_target(json.dumps(measured) if measured else name)
 
 
 def make_run_config(model_id: str, config, device: str, *, memory_limit_mb: float | None = None,
@@ -156,13 +168,17 @@ def make_run_config(model_id: str, config, device: str, *, memory_limit_mb: floa
 
 
 def load_sensitivity(probes: Path, damage: Path | None, notify: Notify = _stderr) -> SensitivityTable:
-    """Quick tests from a `pruneagent probe` file, plus the measured per-layer damage when its file exists. The
-    probe file's own few whole-model measurements are left out: they were taken on other windows and hardware."""
-    probes = Path(probes)
-    if not probes.exists():
-        raise SetupError(f"no quick-test file at {probes}; run `pruneagent probe` first")
-    table = SensitivityTable.from_probe_results({"table": json.loads(probes.read_text())["table"]})
-    if damage is None or not Path(damage).exists():
+    """Quick tests from `pruneagent probe`, plus the measured per-layer damage when it exists (both in the
+    database, by name: inputs.py). The probe table's own few whole-model measurements are left out: they were taken
+    on other windows and hardware."""
+    from pruneagent import inputs
+
+    probe_table = inputs.load("probes", probes)
+    if probe_table is None:
+        raise SetupError(f"no quick tests named {inputs.name_of(probes)}; run `pruneagent probe` first")
+    table = SensitivityTable.from_probe_results({"table": probe_table["table"]})
+    record = inputs.load("damage", damage) if damage is not None else None
+    if record is None:
         notify(f"Warning: no measured per-layer damage at {damage}; the agent sees the quick tests only.")
         return table
     merge = getattr(table, "with_measured_damage", None)
@@ -170,7 +186,6 @@ def load_sensitivity(probes: Path, damage: Path | None, notify: Notify = _stderr
         notify(f"Warning: {damage} exists but this code cannot read it yet (the damage-table loader is not "
                "merged); the agent sees the quick tests only.")
         return table
-    record = json.loads(Path(damage).read_text())
     table = merge(record)
     measured = sum(len(r.measured_ppl) for r in table.rows.values())
     expected = len(table.rows) * len(P.STRATEGIES)
@@ -243,9 +258,12 @@ def _check_damage_text(run_cfg: RunConfig, damage: Path) -> None:
     if run_cfg.gate_text == "wikitext2":  # earlier runs: kept as they ran
         return
     want = d.gate_text_name(run_cfg.gate_text, run_cfg.model_id)
-    if not damage.exists():  # load_sensitivity warns; the app only starts models whose table exists
+    from pruneagent import inputs
+
+    record = inputs.load("damage", damage)
+    if record is None:  # load_sensitivity warns; the app only starts models whose table exists
         return
-    got = json.loads(damage.read_text()).get("data")
+    got = record.get("data")
     if got != want:
         raise SetupError(f"the damage table at {damage} was measured on {got}, not {want}; set the model up again")
 

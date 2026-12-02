@@ -5,23 +5,20 @@ limit, or the model's own size if the run ended over it).
 
 Same models as scripts/heldout_check.py (the run's final plan, and FLAP cut to the run's memory limit with the same
 C4 scores), scored on the seven question sets in pruneagent.mc. `--with-original` also scores the unpruned model on
-the same machine (started by hand; not part of the check after every run). Writes <run-dir>/accuracy.json after each
-model; a restart skips models already scored.
+the same machine (started by hand; not part of the check after every run). Saves the results with the run
+(evals.save_check, kind accuracy) after each model; a restart skips models already scored.
 """
 
-import json
-import sqlite3
 import sys
 import time
 from pathlib import Path
 
 from transformers import AutoTokenizer
 
-from pruneagent import baselines, mc, pruner, runstore
+from pruneagent import baselines, evals, mc, pruner, runstore
 from pruneagent import evaluate as ev
 from pruneagent.cli import _scores
 from pruneagent.realrun import Setup
-from pruneagent.schema import RunConfig
 
 
 def flap(dense, scores, limit_bytes):
@@ -34,8 +31,7 @@ def main() -> None:
     with_original = "--with-original" in sys.argv[2:]
     store = runstore.RunStore(run_dir)
     setup = Setup.load(run_dir)
-    con = sqlite3.connect(run_dir / "run.sqlite")
-    run_cfg = RunConfig.model_validate_json(con.execute("select config from run").fetchone()[0])
+    run_cfg = store.run_config()
     final = store.accepted()[-1]
 
     data_dir = Path(setup.data_dir) if setup.data_dir else None
@@ -53,13 +49,9 @@ def main() -> None:
         compute=False,
     )
 
-    out_path = run_dir / "accuracy.json"
     target = baselines.flap_target_bytes(run_cfg.limit_bytes, final.weight_bytes)  # same size as the agent's
-    record = (
-        json.loads(out_path.read_text())
-        if out_path.exists()
-        else {"run": run_dir.name, "memory_limit_bytes": run_cfg.limit_bytes, "device": device, "results": {}}
-    )
+    record = evals.load_check(store.root, store.run_id, "accuracy") or {
+        "run": run_dir.name, "memory_limit_bytes": run_cfg.limit_bytes, "device": device, "results": {}}
     if record.get("flap_target_bytes", record["memory_limit_bytes"]) != target:  # FLAP scored at another size
         record["results"].pop("Baseline: FLAP", None)
     record["flap_target_bytes"] = target
@@ -81,7 +73,7 @@ def main() -> None:
             f"({time.time() - t:.0f} s)",
             flush=True,
         )
-        out_path.write_text(json.dumps(record, indent=2) + "\n")
+        evals.save_check(store.root, store.run_id, "accuracy", record)
         if model is not dense:
             del model
             ev.free_memory(device)  # before the next model is built: otherwise both stay in memory

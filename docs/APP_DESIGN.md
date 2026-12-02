@@ -148,7 +148,8 @@ The rule: **the app never reaches past the tools API.** Everything it shows come
 action is an API request. So the app can be closed, restarted, updated or moved without touching running work, and
 the same app could point at a Linux GPU machine's tools API.
 
-Inside the tools service, the API and the workflow runner share the workflow store (`runs/workflows.sqlite`). If the
+Inside the tools service, the API and the workflow runner share the workflow store (tables `workflow` and
+`workflow_step` in the project database, `runs/pruneagent.sqlite`, ADR-010). If the
 service stops, nothing is lost: steps run as their own processes, write their own exit codes, and the service picks
 every workflow up again when it starts.
 

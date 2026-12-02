@@ -11,7 +11,6 @@ tests, and its measured damage table (`pruneagent prepare`). Nothing of it goes 
 
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 
@@ -98,20 +97,28 @@ def check(model_id: str, memory_gb: float | None) -> dict:
 
 
 def registry(root: Path | str) -> list[str]:
-    path = Path(root) / REGISTRY
-    try:
-        ids = json.loads(path.read_text())
-    except (OSError, ValueError):
+    """Models the user added, oldest first (`model` rows with added_by 'user' in the project database)."""
+    from contextlib import closing
+
+    from pruneagent import db
+
+    if not db.path(root).exists():
         return []
-    return [m for m in ids if isinstance(m, str) and valid_id(m) and m not in BUILT_IN]
+    with closing(db.connect(root)) as con:
+        ids = [r[0] for r in con.execute("SELECT model_id FROM model WHERE added_by = 'user' ORDER BY added_at, rowid")]
+    return [m for m in ids if valid_id(m) and m not in BUILT_IN]
 
 
 def add(root: Path | str, model_id: str) -> None:
-    ids = registry(root)
-    if model_id not in ids and model_id not in BUILT_IN:
-        path = Path(root) / REGISTRY
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps([*ids, model_id], indent=2))
+    from contextlib import closing
+
+    from pruneagent import db
+
+    if model_id in BUILT_IN:
+        return
+    with closing(db.connect(root)) as con, con:
+        db.ensure_model(con, model_id, added_by="user")
+        con.execute("UPDATE model SET added_by = 'user' WHERE model_id = ? AND added_by = 'run'", (model_id,))
 
 
 def known(root: Path | str) -> list[str]:

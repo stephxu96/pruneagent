@@ -1,9 +1,7 @@
 """Checkpoints, rollback, decision log and resume (tasks 2.7, 2.8) with fakes only: the fake agent backend, fake
 evaluator and fake Baseline: FLAP of test_graph. No model, GPU or real agent call."""
 
-import json
 import re
-import sqlite3
 import subprocess
 import sys
 from contextlib import closing
@@ -13,6 +11,7 @@ from test_graph import CFG, FakeBackend, fake_baseline, fake_ppl, reply, run_con
 from typer.testing import CliRunner
 
 from pruneagent import agent_client as AC
+from pruneagent import db
 from pruneagent import graph as G
 from pruneagent import plan as P
 from pruneagent import runstore as R
@@ -185,7 +184,7 @@ def test_rollback_restores_the_exact_earlier_plan_and_discards_later_ones(tmp_pa
     assert restored.plan == plans[1] and all(isinstance(k, int) for k in restored.plan)
     assert fake_ppl(restored.plan) == restored.val_ppl == fake_ppl(plans[1])  # rebuilds to the same perplexity
     assert [a.plan for a in store.accepted()] == plans[:2]
-    assert sorted(p.name for p in (store.dir / R.PLANS).iterdir()) == ["accepted-000.json", "accepted-001.json"]
+    assert store.info().n_accepted == 2  # the later plans are gone from the database
     with pytest.raises(KeyError):
         store.restore(2)
     # the next accepted plan takes index 2 again
@@ -209,9 +208,8 @@ def test_agent_rollback_in_a_run_uses_the_saved_plans(tmp_path):
 
 def test_decision_log_and_plan_files(tmp_path):
     state, store, _ = reference(tmp_path)
-    lines = store.log_path.read_text().splitlines()
-    assert len(lines) == 6
-    recs = [json.loads(line) for line in lines]
+    recs = store.log_records()  # each record as logged (JSON), one per round
+    assert len(recs) == 6
     assert [r["round"] for r in recs] == [1, 2, 3, 4, 5, 6]
     assert [r["outcome"] for r in recs] == OUTCOMES
     assert [r["action"] for r in recs] == ["apply", "apply", "apply", "rollback", "apply", "apply"]
@@ -228,7 +226,7 @@ def test_decision_log_and_plan_files(tmp_path):
     assert recs[3]["reply"]["rollback_to"] == 1 and recs[3]["candidates"] == []
     assert store.log() == state["history"]
 
-    plan_file = json.loads((store.dir / R.PLANS / "accepted-001.json").read_text())
+    plan_file = R.plan_record(1, store.accepted()[1])  # the plan export people download
     assert plan_file["format"] == R.PLAN_FORMAT and plan_file["index"] == 1 and plan_file["round"] == 1
     assert "weights" not in plan_file and set(plan_file["plan"]) == {"0", "1", "2", "3"}
 
@@ -315,7 +313,7 @@ def test_a_run_whose_process_died_counts_as_interrupted(tmp_path):
     assert store.info().state == "running" and not store.info().resumable  # this process: alive
     dead = subprocess.run([sys.executable, "-c", "import os; print(os.getpid())"], check=True, capture_output=True,
                           text=True)
-    with closing(sqlite3.connect(store.dir / R.DB)) as con, con:
-        con.execute("UPDATE run SET pid = ?", (int(dead.stdout),))
+    with closing(db.connect(store.root)) as con, con:
+        con.execute("UPDATE run SET pid = ? WHERE run_id = 'r'", (int(dead.stdout),))
     assert store.info().state == "interrupted" and store.info().resumable
     assert R.pick_run(tmp_path / "runs").run_id == "r"
