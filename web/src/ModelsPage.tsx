@@ -134,14 +134,17 @@ function ChooseStep({ name, setName, onChoose }: {
   return (
     <div className="choose-step">
       <label>
-        <span className="m-label">Model name on Hugging Face</span>
+        <span className="m-label">Public model name on Hugging Face</span>
         <div className="add-row">
           <input type="text" value={name} placeholder="e.g. HuggingFaceTB/SmolLM2-360M" spellCheck={false}
             onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") onChoose(name); }} />
           <button className="primary" onClick={() => onChoose(name)} disabled={!name.trim()}>Check →</button>
         </div>
       </label>
-      <p className="muted">Works with Qwen3, Qwen2, Llama and Mistral models.</p>
+      <p className="muted">
+        Public means it downloads without signing in. Models that ask you to accept a license first (e.g.
+        meta-llama/…, google/gemma-…) will not download. Works with Qwen3, Qwen2, Llama and Mistral models.
+      </p>
     </div>
   );
 }
