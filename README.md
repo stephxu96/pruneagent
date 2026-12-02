@@ -5,51 +5,75 @@ An LLM agent that prunes Qwen3 to fit a memory limit you set for your device (an
 ## Architecture
 
 ```mermaid
-flowchart LR
-    U(["Person<br/>in a browser"])
+flowchart TB
+    U(["Person in a browser"])
 
-    subgraph APP["App (container), 127.0.0.1:8125"]
+    subgraph WEB["Web app layer (Docker container)"]
         UI["Web interface<br/>React + TypeScript"]
-        FR["App server<br/>FastAPI: serves the interface,<br/>forwards /api calls"]
+        FR["App server<br/>FastAPI, port 8125"]
     end
 
-    subgraph TOOLS["Tools (native, on the Mac's GPU), 127.0.0.1:8124"]
-        API["Tools API<br/>FastAPI: views and actions"]
-        WF["Workflow runner<br/>one GPU step at a time,<br/>each step a pruneagent command"]
-        subgraph RUN["Pruning run, one round at a time"]
-            AG["Agent client<br/>prompt + JSON answer"]
-            VA["Rule check<br/>code, no AI"]
-            PR["Pruner<br/>PyTorch: cut neurons, heads, layers"]
-            EV["Measure + keep or undo<br/>perplexity on held-out text"]
-        end
-        CH["Checks<br/>held-out text, 7 question sets,<br/>general knowledge, speed; FLAP"]
+    subgraph API["API layer (native)"]
+        TA["Tools API<br/>FastAPI, port 8124<br/>runs, checks, jobs, downloads"]
+        SSE["Live updates<br/>server-sent events"]
     end
 
-    DB[("SQLite database<br/>runs/pruneagent.sqlite:<br/>runs, rounds, checks, workflows")]
-    FS[("runs/ folder<br/>saved models, model.zip")]
-    CX["Codex CLI<br/>GPT, ChatGPT plan"]
-    HF["Hugging Face Hub<br/>Qwen3, C4, WikiText-2, MMLU"]
-    CLI["pruneagent CLI<br/>same commands by hand"]
+    subgraph SVC["Service layer (native)"]
+        WF["Workflow runner<br/>one GPU job at a time;<br/>each step its own process"]
+        LOOP["Agent loop<br/>propose, check rules,<br/>keep or undo"]
+        AC["Agent client<br/>prompt + JSON schema"]
+    end
 
-    U --> UI --> FR -- "HTTP / JSON" --> API
-    API --> WF --> RUN & CH
-    AG -- "proposes 3 cuts" --> VA --> PR --> EV
-    EV -- "next round" --> AG
-    AG <--> CX
-    API -. "reads" .-> DB
-    RUN & CH --> DB
-    RUN --> FS
-    HF --> RUN & CH
-    CLI --> RUN & CH
+    subgraph ML["ML compute layer (Apple GPU)"]
+        PR["Pruner<br/>PyTorch"]
+        EV["Evaluator<br/>perplexity, lm-eval tasks, MMLU"]
+        FL["FLAP baseline"]
+    end
+
+    subgraph DATA["Data layer"]
+        DB[("SQLite database<br/>runs, rounds, checks, jobs")]
+        FS[("runs/ folder<br/>saved models")]
+        EX[("results/runs/<br/>export kept in git")]
+    end
+
+    subgraph OBS["Observability"]
+        O1["Run events, live"]
+        O2["GPU and memory, live"]
+        O3["Job logs"]
+        O4["AI calls: tokens, cost,<br/>usage-limit meter"]
+        O5["Daily database backups"]
+    end
+
+    GPT["GPT via the Codex CLI<br/>(outside service)"]
+    HF["Hugging Face Hub<br/>(outside service)"]
+
+    U --> UI --> FR -- "HTTP / JSON" --> TA
+    TA --> SSE
+    TA --> WF --> LOOP
+    LOOP --> AC <--> GPT
+    LOOP --> PR & EV
+    WF --> FL --> EV
+    HF --> PR & EV
+    LOOP & EV & WF --> DB
+    PR --> FS
+    DB -. "db export" .-> EX
+    TA -. "reads" .-> DB
+    SVC -.-> OBS
 ```
 
-- **App and tools are separate.** The app only calls the tools API; all pruning and measuring happens in the tools,
-  which run natively because a container can't use a Mac's GPU.
-- **The AI only proposes.** Each round it suggests three cuts; code checks them against the rules, cuts the model,
-  measures each on held-out text and keeps the best one or undoes it.
-- **One database holds every result** ([ADR-010](adr/ADR-010-data-store.md)); `results/runs/` is its export in the repo, and
-  `pruneagent db seed` rebuilds the database from it.
-- Full design, with the older C4 diagrams and sequences: [`ARCHITECTURE.md`](ARCHITECTURE.md).
+- **Web app layer:** the interface and a small server that only calls the API; it runs in a container.
+- **API layer:** every action and view the app uses, plus live updates while a run is going.
+- **Service layer:** queues GPU jobs and runs the agent loop. The AI only proposes; code checks the rules, cuts the
+  model, measures each cut on held-out text and keeps the best one or undoes it.
+- **ML compute layer:** pruning and evaluation in PyTorch on the Mac's GPU, and FLAP at the same size for comparison.
+  Everything below the web app runs natively because a container can't use a Mac's GPU.
+- **Data layer:** one database holds every result ([ADR-010](adr/ADR-010-data-store.md)); `results/runs/` is its
+  export in the repo, and `pruneagent db seed` rebuilds the database from it.
+- **Observability:** live run events and machine load in the app, per-step job logs (`runs/workflow_logs/`), every AI
+  call with its tokens and cost, the usage-limit meter that pauses a run before a limit, and daily database backups
+  (`runs/backups/`).
+
+Full design, with C4 diagrams and sequences: [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 ## Setup
 
