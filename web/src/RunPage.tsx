@@ -537,7 +537,7 @@ function YourModel({ run, onChange }: { run: RunDetail; onChange: () => void }) 
         ) : building ? (
           <span className="badge running">Building the download…</span>
         ) : (
-          <button className="secondary" onClick={build}>{failed ? "Build it again" : "Build the download"}</button>
+          <button className="secondary" onClick={build}>{failed ? "Build the download again" : "Build the download"}</button>
         )}
       </div>
       {run.has_model && (
@@ -645,7 +645,9 @@ function EvalCard({ title, what, state, onRun, children }: {
       {state === "done" ? children
         : state === "running" ? <p className="muted">Running</p>
         : state === "waiting" ? <p className="muted">Starts when the Mac is free.</p>
-        : <button className="secondary" onClick={onRun}>{state === "failed" ? "Run it again" : "Run it"}</button>}
+        : <button className="secondary" onClick={onRun}>
+            {state === "failed" ? "Re-run" : "Run"}
+          </button>}
     </div>
   );
 }
