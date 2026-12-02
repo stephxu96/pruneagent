@@ -281,21 +281,17 @@ export type FinalSpeed = { write_tok_s: number; read_tok_s: number; peak_memory_
 export type FinalRun = {
   id: string; model: string; cut: number; limit_mb: number; search_label: string; state: string;
   started: string; ended: string; rounds: number;
+  judged_on: string; instructions: string; tuning_score: number | null;
+  scored: boolean; // one of the runs the success criteria are scored on
   models: Record<"original" | "agent" | "flap", FinalModel>;
   speed: Record<string, { label: string; device_name: string | null; methods: Partial<Record<"original" | "agent" | "flap", FinalSpeed>> }>;
   shape: Shape | null;
   choices: { proposed: Record<string, number>; kept: Record<string, number>; outcomes: Record<string, number>; ai_tokens: number; ai_minutes: number };
 };
 export type Final = {
-  model: string;
-  runs: FinalRun[];
+  model: string | null;
+  runs: FinalRun[]; // every run
   criteria: { id: string; criterion: string; verdict: string; detail: string }[];
   criteria_run: string | null; // the run the verdicts are scored on
-  all_runs: AnyRun[];
-};
-// every run, with what sets it apart, and every check's result for its three models
-export type AnyRun = {
-  id: string; model: string; cut: number | null; state: string; started: string; search_label: string;
-  judged_on: string; instructions: string; rounds: number; tuning_score: number | null;
-  models: Record<"original" | "agent" | "flap", FinalModel>;
+  scored_runs: string[];
 };

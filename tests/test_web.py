@@ -221,7 +221,8 @@ def test_the_smaller_model_is_built_zipped_and_downloaded(finished_run, tmp_path
 
 def test_final_results_page_reads_the_listed_runs_and_speed_files(finished_run, tmp_path):
     api, _ = client(finished_run, tmp_path)
-    assert api.get("/api/final").status_code == 404  # no experiment listed yet
+    d = api.get("/api/final").json()  # no experiment listed yet: every run, no criteria
+    assert [r["id"] for r in d["runs"]] == ["r1"] and d["criteria"] == [] and not d["runs"][0]["scored"]
     (tmp_path / "results" / "final").mkdir(parents=True)
     (tmp_path / "results" / "final" / "experiment.json").write_text(json.dumps(
         {"model": "m", "runs": ["r1", "missing"], "criteria": [{"id": "S1", "criterion": "c", "verdict": "Met",
@@ -235,7 +236,7 @@ def test_final_results_page_reads_the_listed_runs_and_speed_files(finished_run, 
     (speed / "agent__mps__other.json").write_text(json.dumps({"run": "someone-else", "method": "agent", "device": "mps"}))
     importer.import_all(finished_run, tmp_path)  # the experiment and the speed files come in; the unknown run is skipped
     d = api.get("/api/final").json()
-    assert [r["id"] for r in d["runs"]] == ["r1"] and d["criteria"][0]["verdict"] == "Met"
+    assert [r["id"] for r in d["runs"]] == ["r1"] and d["criteria"][0]["verdict"] == "Met" and d["runs"][0]["scored"]
     r = d["runs"][0]
     assert r["models"]["flap"]["wiki_error"] == 15.0 and r["models"]["agent"]["questions"] is None
     s = r["speed"]["mps"]["methods"]["agent"]
