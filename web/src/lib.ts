@@ -291,4 +291,11 @@ export type Final = {
   runs: FinalRun[];
   criteria: { id: string; criterion: string; verdict: string; detail: string }[];
   criteria_run: string | null; // the run the verdicts are scored on
+  all_runs: AnyRun[];
+};
+// every run, with what sets it apart, and every check's result for its three models
+export type AnyRun = {
+  id: string; model: string; cut: number | null; state: string; started: string; search_label: string;
+  judged_on: string; instructions: string; rounds: number; tuning_score: number | null;
+  models: Record<"original" | "agent" | "flap", FinalModel>;
 };

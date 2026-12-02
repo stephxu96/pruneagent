@@ -1,0 +1,71 @@
+{
+ "format": "pruneagent-run-export",
+ "version": 1,
+ "run_id": "20261119-tune-v1-c",
+ "model_id": "Qwen/Qwen3-0.6B-Base",
+ "backend": "codex",
+ "search": "multi_layer",
+ "memory_limit_bytes": 953679872,
+ "status": "finished",
+ "reason": "memory limit met",
+ "round": 27,
+ "host": null,
+ "pid": null,
+ "created": "2026-11-19T21:10:37+00:00",
+ "updated": "2026-11-19T23:02:46+00:00",
+ "config": {
+  "model_id": "Qwen/Qwen3-0.6B-Base",
+  "baseline_method": "flap",
+  "device": {
+   "name": "m4",
+   "memory_limit_gb": 0.953679872,
+   "bandwidth_gb_s": 94.8,
+   "compute_tflops": 3.48,
+   "backend": "gpu",
+   "min_decode_tok_s": null
+  },
+  "calibration": {
+   "dataset": "c4",
+   "n_samples": 128,
+   "seqlen": 2048,
+   "seed": 0
+  },
+  "rules": {
+   "max_same_steps": 2,
+   "max_drops_per_candidate": 1,
+   "max_drops_per_run": 6,
+   "min_mlp_fraction": 0.25,
+   "min_groups": 1,
+   "max_wanda_sparsity": 0.7,
+   "max_candidates": 3,
+   "step_limit": 0.15,
+   "max_rounds": 40,
+   "max_rounds_without_accept": 5,
+   "max_invalid_in_row": 3
+  },
+  "gate_windows": 32,
+  "layer_cost_s": null,
+  "agent_backend": "codex",
+  "agent_provider": null,
+  "agent_model": "gpt-5.6-terra",
+  "agent_reasoning_effort": "high",
+  "agent_extra_actions": false,
+  "agent_cache_scope": "run",
+  "max_agent_calls": 60,
+  "max_cost_usd": null,
+  "seed": 0,
+  "dtype": "float16",
+  "gpu": "mps"
+ },
+ "deps_factory": "pruneagent.realrun:deps_from_run_dir",
+ "setup": {
+  "device": "mps",
+  "scores": "/Users/stephxu/Documents/1.125/projects/proposal-2-pruneagent/checkpoints/scores/qwen3-0.6b-base__mps__float16.safetensors",
+  "probes": "/Users/stephxu/Documents/1.125/projects/proposal-2-pruneagent/results/probes/qwen3-0.6b-base__mps__float16.json",
+  "damage": "/Users/stephxu/Documents/1.125/projects/proposal-2-pruneagent/results/damage_table/qwen3-0.6b-base__mps__float16.json",
+  "data_dir": "/Users/stephxu/Documents/1.125/projects/proposal-2-pruneagent/data_cache",
+  "revision": "da87bfb608c14b7cf20ba1ce41287e8de496c0cd",
+  "prompt_builder": "pruneagent.instructions:build_prompt"
+ },
+ "now": null
+}

@@ -1,0 +1,56 @@
+{
+  "method": "agent",
+  "run": "20261122-1608-qwen3-1.7b-codex",
+  "model": "Qwen/Qwen3-1.7B-Base",
+  "revision": "ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+  "device": "mps",
+  "dtype": "float16",
+  "machine": "macOS-15.6.1-arm64-arm-64bit",
+  "torch": "2.15.0",
+  "transformers": "5.23.0",
+  "created_at": "2026-12-01T04:08:42+00:00",
+  "prompt": "first 512 tokens of wikitext2_validation__qwen3-1.7b-base",
+  "device_name": "Apple M4 GPU",
+  "settings": {
+    "prompt_len": 512,
+    "batch": 1,
+    "gen": 128,
+    "decode_steps": 127,
+    "repeats": 5,
+    "warmup": 3,
+    "seed": 0,
+    "decoding": "greedy, key/value cache"
+  },
+  "parameters": 1375353088,
+  "generated_tokens": 128,
+  "peak_driver_memory_bytes": 5243617280,
+  "peak_memory_method": "max of torch.mps.current_allocated_memory (tensors only) sampled after every module forward; driver figure from torch.mps.driver_allocated_memory",
+  "weight_bytes": 2750706688,
+  "prefill_tok_s": {
+    "median": 1262.864507212461,
+    "min": 1261.3893822311295,
+    "max": 1264.9890579509108,
+    "spread": 0.00285040532790563,
+    "runs": [
+      1262.864507212461,
+      1262.377603155668,
+      1264.9890579509108,
+      1263.7913514438083,
+      1261.3893822311295
+    ]
+  },
+  "decode_tok_s": {
+    "median": 30.530874512112664,
+    "min": 28.77291992461644,
+    "max": 30.672189794168226,
+    "spread": 0.06220817123329633,
+    "runs": [
+      30.530874512112664,
+      30.588307691615537,
+      30.368651219331557,
+      30.672189794168226,
+      28.77291992461644
+    ]
+  },
+  "peak_memory_bytes": 2853986048
+}

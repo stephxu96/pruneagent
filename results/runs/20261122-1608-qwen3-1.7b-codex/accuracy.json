@@ -1,0 +1,131 @@
+{
+  "run": "20261122-1608-qwen3-1.7b-codex",
+  "memory_limit_bytes": 2752919961,
+  "device": "mps",
+  "flap_target_bytes": 2752919961,
+  "results": {
+    "agent": {
+      "weight_bytes": 2750706176,
+      "tasks": {
+        "boolq": {
+          "acc": 0.6174311926605505,
+          "acc_norm": null,
+          "acc_stderr": 0.00850044381887623
+        },
+        "rte": {
+          "acc": 0.5270758122743683,
+          "acc_norm": null,
+          "acc_stderr": 0.030052303463143734
+        },
+        "hellaswag": {
+          "acc": 0.3857797251543517,
+          "acc_norm": 0.5050786695877315,
+          "acc_stderr": 0.004857840934549255
+        },
+        "winogrande": {
+          "acc": 0.5422257300710339,
+          "acc_norm": null,
+          "acc_stderr": 0.014002284504422372
+        },
+        "arc_easy": {
+          "acc": 0.5787037037037037,
+          "acc_norm": 0.5361952861952862,
+          "acc_stderr": 0.010131882498192881
+        },
+        "arc_challenge": {
+          "acc": 0.27986348122866894,
+          "acc_norm": 0.29948805460750855,
+          "acc_stderr": 0.013119040897726017
+        },
+        "openbookqa": {
+          "acc": 0.214,
+          "acc_norm": 0.31,
+          "acc_stderr": 0.01835979750238704
+        }
+      },
+      "seconds": 4571.5
+    },
+    "Baseline: FLAP": {
+      "weight_bytes": 2752501760,
+      "tasks": {
+        "boolq": {
+          "acc": 0.6308868501529052,
+          "acc_norm": null,
+          "acc_stderr": 0.008440108625231396
+        },
+        "rte": {
+          "acc": 0.5270758122743683,
+          "acc_norm": null,
+          "acc_stderr": 0.030052303463143734
+        },
+        "hellaswag": {
+          "acc": 0.38856801433977295,
+          "acc_norm": 0.509061939852619,
+          "acc_stderr": 0.004864286176731834
+        },
+        "winogrande": {
+          "acc": 0.5872138910812944,
+          "acc_norm": null,
+          "acc_stderr": 0.013837060648682153
+        },
+        "arc_easy": {
+          "acc": 0.5614478114478114,
+          "acc_norm": 0.5176767676767676,
+          "acc_stderr": 0.010182010275471129
+        },
+        "arc_challenge": {
+          "acc": 0.26023890784982934,
+          "acc_norm": 0.30204778156996587,
+          "acc_stderr": 0.012821930225112672
+        },
+        "openbookqa": {
+          "acc": 0.224,
+          "acc_norm": 0.314,
+          "acc_stderr": 0.01866399446471086
+        }
+      },
+      "seconds": 5303.6
+    },
+    "unpruned": {
+      "weight_bytes": 3441149952,
+      "tasks": {
+        "boolq": {
+          "acc": 0.790519877675841,
+          "acc_norm": null,
+          "acc_stderr": 0.0071173831612253114
+        },
+        "rte": {
+          "acc": 0.7725631768953068,
+          "acc_norm": null,
+          "acc_stderr": 0.02523148730162271
+        },
+        "hellaswag": {
+          "acc": 0.49302927703644694,
+          "acc_norm": 0.6649073889663414,
+          "acc_stderr": 0.004989296471157074
+        },
+        "winogrande": {
+          "acc": 0.6440410418310971,
+          "acc_norm": null,
+          "acc_stderr": 0.013456740656273902
+        },
+        "arc_easy": {
+          "acc": 0.7369528619528619,
+          "acc_norm": 0.6843434343434344,
+          "acc_stderr": 0.009034514898865942
+        },
+        "arc_challenge": {
+          "acc": 0.41552901023890787,
+          "acc_norm": 0.4513651877133106,
+          "acc_stderr": 0.014401366641216409
+        },
+        "openbookqa": {
+          "acc": 0.3,
+          "acc_norm": 0.396,
+          "acc_stderr": 0.020514426225627987
+        }
+      },
+      "seconds": 5493.1
+    }
+  }
+}

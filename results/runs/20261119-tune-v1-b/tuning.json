@@ -1,0 +1,10 @@
+{
+  "run": "20261119-tune-v1-b",
+  "instructions": "pruneagent.instructions:build_prompt",
+  "memory_limit_bytes": 953679872,
+  "unseen_val_windows": 96,
+  "rounds": 20,
+  "weight_bytes": 952283648,
+  "val_unseen_ppl": 23.223251342773438,
+  "seconds": 100.5
+}
