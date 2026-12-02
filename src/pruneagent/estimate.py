@@ -133,7 +133,8 @@ def load_target(spec: str) -> DeviceTarget:
     """A preset name, a JSON file path, or an inline JSON object."""
     if spec in PRESETS:
         return PRESETS[spec]
-    text = Path(spec).read_text() if Path(spec).is_file() else spec
+    # inline JSON first: a long JSON string is not a valid file name, and checking it as one raises OSError
+    text = spec if spec.lstrip().startswith("{") else Path(spec).read_text() if Path(spec).is_file() else spec
     try:
         return DeviceTarget.from_dict(json.loads(text))
     except json.JSONDecodeError as e:

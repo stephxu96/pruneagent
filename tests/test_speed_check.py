@@ -75,6 +75,14 @@ def test_load_target_reads_committed_device_files():
         assert t.bandwidth_gb_s < E.PRESETS[name].bandwidth_gb_s
 
 
+def test_load_target_reads_long_inline_json():
+    # a run passes the device profile from the database as inline JSON; one longer than a file name may be
+    # (255 bytes on macOS) used to crash the file check with OSError: File name too long
+    rec = json.loads((ROOT / "results/speed/devices/m4.json").read_text()) | {"note": "x" * 1000}
+    t = E.load_target(json.dumps(rec))
+    assert t.memory_limit_gb == E.PRESETS["m4"].memory_limit_gb
+
+
 def _measurement(label, decode, prefill):
     return {"label": label, "model": "tiny", "revision": "r", "dtype": "float16", "device_name": "test",
             "settings": {"prompt_len": 32, "gen": 8}, "weight_bytes": 1,
