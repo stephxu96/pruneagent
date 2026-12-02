@@ -181,7 +181,16 @@ def run_results(root: Path, run_id: str) -> dict:
     knowledge (mmlu, started on its own)."""
     with closing(db.connect(root)) as con:
         held, acc, mm = (evals.read_check(con, run_id, k) for k in ("heldout", "accuracy", "mmlu"))
-    out: dict = {"heldout": None, "accuracy": None, "knowledge": None}
+        model_id = con.execute("SELECT model_id FROM run WHERE run_id = ?", (run_id,)).fetchone()[0]
+        # how long one model took in earlier checks of the same model (median), for a running check's finish time
+        past: dict = {}
+        for kind in ("heldout", "accuracy", "mmlu"):
+            for method, secs in con.execute(
+                    "SELECT v.method, GROUP_CONCAT(e.seconds) FROM evaluation e JOIN variant v USING (variant_id) "
+                    "WHERE e.kind = ? AND v.model_id = ? AND v.run_id != ? AND e.seconds IS NOT NULL "
+                    "GROUP BY v.method", (kind, model_id, run_id)):
+                past.setdefault(kind, {})[METHOD_PAGE[method]] = _median([float(x) for x in secs.split(",")])
+    out: dict = {"heldout": None, "accuracy": None, "knowledge": None, "seconds_per_model": past}
     if mm:
         out["knowledge"] = {name: {"overall": r["overall"], "groups": r.get("groups", {})}
                             for name, r in mm["results"].items()}
@@ -222,6 +231,7 @@ def compare(root: Path, curve_model: str) -> dict:
 
 
 METHODS = (("original", "unpruned"), ("agent", "agent"), ("flap", "Baseline: FLAP"))  # page name, name in files
+METHOD_PAGE = {"original": "unpruned", "agent": "agent", "flap": "Baseline: FLAP"}  # database method -> result name
 SPEED_METHODS = {"original": "unpruned", "agent": "agent", "flap": "flap"}  # page name, name in final_speed files
 DEVICES = {"mps": "Mac (M4)", "cuda": "Colab T4"}
 
