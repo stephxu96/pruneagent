@@ -2,6 +2,55 @@
 
 An LLM agent that prunes Qwen3 to fit a memory limit you set for your device (and, optionally, a speed target) while keeping as much quality as possible. The comparison is Baseline: FLAP, an existing pruning method cut to the same memory limit: the question is whether the agent keeps more quality (perplexity and accuracy) than FLAP does. The pruned model is actually smaller and faster. Design: [`ARCHITECTURE.md`](ARCHITECTURE.md); plan: [`WORKPLAN.md`](WORKPLAN.md); decisions: [`adr/`](adr/).
 
+## Architecture
+
+```mermaid
+flowchart LR
+    U(["Person<br/>in a browser"])
+
+    subgraph APP["App (container), 127.0.0.1:8125"]
+        UI["Web interface<br/>React + TypeScript"]
+        FR["App server<br/>FastAPI: serves the interface,<br/>forwards /api calls"]
+    end
+
+    subgraph TOOLS["Tools (native, on the Mac's GPU), 127.0.0.1:8124"]
+        API["Tools API<br/>FastAPI: views and actions"]
+        WF["Workflow runner<br/>one GPU step at a time,<br/>each step a pruneagent command"]
+        subgraph RUN["Pruning run, one round at a time"]
+            AG["Agent client<br/>prompt + JSON answer"]
+            VA["Rule check<br/>code, no AI"]
+            PR["Pruner<br/>PyTorch: cut neurons, heads, layers"]
+            EV["Measure + keep or undo<br/>perplexity on held-out text"]
+        end
+        CH["Checks<br/>held-out text, 7 question sets,<br/>general knowledge, speed; FLAP"]
+    end
+
+    DB[("SQLite database<br/>runs/pruneagent.sqlite:<br/>runs, rounds, checks, workflows")]
+    FS[("runs/ folder<br/>saved models, model.zip")]
+    CX["Codex CLI<br/>GPT, ChatGPT plan"]
+    HF["Hugging Face Hub<br/>Qwen3, C4, WikiText-2, MMLU"]
+    CLI["pruneagent CLI<br/>same commands by hand"]
+
+    U --> UI --> FR -- "HTTP / JSON" --> API
+    API --> WF --> RUN & CH
+    AG -- "proposes 3 cuts" --> VA --> PR --> EV
+    EV -- "next round" --> AG
+    AG <--> CX
+    API -. "reads" .-> DB
+    RUN & CH --> DB
+    RUN --> FS
+    HF --> RUN & CH
+    CLI --> RUN & CH
+```
+
+- **App and tools are separate.** The app only calls the tools API; all pruning and measuring happens in the tools,
+  which run natively because a container can't use a Mac's GPU.
+- **The AI only proposes.** Each round it suggests three cuts; code checks them against the rules, cuts the model,
+  measures each on held-out text and keeps the best one or undoes it.
+- **One database holds every result** ([ADR-010](adr/ADR-010-data-store.md)); `results/runs/` is its export in the repo, and
+  `pruneagent db seed` rebuilds the database from it.
+- Full design, with the older C4 diagrams and sequences: [`ARCHITECTURE.md`](ARCHITECTURE.md).
+
 ## Setup
 
 Requires [uv](https://docs.astral.sh/uv/) (`brew install uv`). uv installs Python 3.12 and the pinned dependencies from `uv.lock`.
