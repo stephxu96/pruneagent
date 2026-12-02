@@ -115,7 +115,7 @@ function Summary({ runs }: { runs: FinalRun[] }) {
     <section>
       <h2>Across all runs</h2>
       <p className="headline">
-        PruneAgent beat FLAP at the same size in {agentWins} of {runs.length} runs on Wikipedia text
+        PruneAgent beat FLAP at the same size in {agentWins} of {runs.length} runs on Wikipedia perplexity
         {flapRuns.length > 0
           ? `; FLAP was better in ${flapRuns.length} (${flapRuns.map((r) => `${modelName(r.model)} ${pct(r.cut)} smaller`).join(", ")}).`
           : "."}
@@ -124,7 +124,7 @@ function Summary({ runs }: { runs: FinalRun[] }) {
         <thead>
           <tr>
             <th>Model</th><th>Cut</th><th>Runs</th><th>PruneAgent better</th><th>FLAP better</th><th>Even</th>
-            <th>Median, PruneAgent vs FLAP<div className="muted">Wikipedia text, lower is better</div></th>
+            <th>Median, PruneAgent vs FLAP<div className="muted">Wikipedia perplexity, lower is better</div></th>
           </tr>
         </thead>
         <tbody>
@@ -195,8 +195,8 @@ function AllRuns({ runs, selected, onPick }: { runs: FinalRun[]; selected: strin
         <thead>
           <tr>
             <th>Run</th><th>Setup</th>
-            <th>Wikipedia text<div className="muted">lower is better</div></th>
-            <th>Web text no method saw<div className="muted">lower is better</div></th>
+            <th>Wikipedia text<div className="muted">perplexity, lower is better</div></th>
+            <th>Web text no method saw<div className="muted">perplexity, lower is better</div></th>
             <th>7 question sets<div className="muted">higher is better</div></th>
             <th>General knowledge<div className="muted">higher is better</div></th>
           </tr>
@@ -249,7 +249,7 @@ function KnowledgeNote({ m }: { m: FinalRun["models"] }) {
           : `General knowledge drops for both cut models (${pct(a.acc, 1)} and ${pct(f.acc, 1)}, against ${pct(o.acc, 1)} for the original), and that is expected.`}
       </b>{" "}
       A model cut without retraining loses this kind of knowledge; getting it back needs fine-tuning after the cut. That
-      is why text-prediction error is the main quality measure here.
+      is why perplexity is the main quality measure here.
       {textBetter && " On it, PruneAgent's model is clearly better than FLAP's at the same size."}
     </div>
   );
@@ -259,11 +259,11 @@ function Quality({ run }: { run: FinalRun }) {
   const m = run.models;
   const rows: { name: string; hint: string; cell: (x: FinalModel) => string; call: Better | null }[] = [
     {
-      name: "Wikipedia text", hint: "text-prediction error (perplexity), lower is better",
+      name: "Wikipedia text", hint: "perplexity, lower is better",
       cell: (x) => x.wiki_error?.toFixed(2) ?? "—", call: errorWinner(m.agent.wiki_error, m.flap.wiki_error),
     },
     {
-      name: "Web text no method saw", hint: "text-prediction error (perplexity), lower is better",
+      name: "Web text no method saw", hint: "perplexity, lower is better",
       cell: (x) => x.web_error?.toFixed(2) ?? "—", call: errorWinner(m.agent.web_error, m.flap.web_error),
     },
     {
