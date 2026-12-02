@@ -162,8 +162,9 @@ export function RunPage({ id, start = 0 }: { id: string; start?: number }) {
       <header className="run-head">
         <a href="#/" className="back">← Past runs</a>
         <h1>
-          Making {modelName(run.model)} {run.cut != null ? pct(run.cut) : ""} smaller
+          {modelName(run.model)}{run.cut != null ? `, ${pct(run.cut)} smaller` : ""}
         </h1>
+        <p className="run-id muted">Run {run.id}</p>
         <Settings run={run} orig={orig} />
         <p className="status">
           <span className={`badge ${run.state}`}>{stateText[run.state] ?? run.state}</span>
