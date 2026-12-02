@@ -1,1082 +1,1082 @@
 {
- "title": "PruneAgent v0.8",
- "start_date": "2026-11-16",
- "total_days": 9,
- "phases": [
-  {
-   "id": 0,
-   "name": "Setup",
-   "start": 1,
-   "end": 1,
-   "goal": "Repo, data and dense reference numbers ready"
-  },
-  {
-   "id": 1,
-   "name": "Feasibility",
-   "start": 1,
-   "end": 2,
-   "goal": "Every design assumption checked on 0.6B"
-  },
-  {
-   "id": 2,
-   "name": "Agent graph",
-   "start": 3,
-   "end": 4,
-   "goal": "End-to-end agent run on 0.6B"
-  },
-  {
-   "id": 3,
-   "name": "Tuning",
-   "start": 5,
-   "end": 6,
-   "goal": "Instructions tuned on 0.6B and frozen"
-  },
-  {
-   "id": 4,
-   "name": "Production + evaluation",
-   "start": 7,
-   "end": 9,
-   "goal": "1.7B run, final evaluation, report"
-  },
-  {
-   "id": 5,
-   "name": "Weight quantization (optional)",
-   "start": null,
-   "end": null,
-   "goal": "Only from leftover buffer"
-  }
- ],
- "budget_caps": {
-  "units": 200,
-  "llm": null
- },
- "budget": [
-  {
-   "phase": 0,
-   "units_planned": 2,
-   "units_used": 0.3,
-   "llm_planned": 0,
-   "llm_used": 0
-  },
-  {
-   "phase": 1,
-   "units_planned": 25,
-   "units_used": 2.4,
-   "llm_planned": 10,
-   "llm_used": 0
-  },
-  {
-   "phase": 2,
-   "units_planned": 20,
-   "units_used": 0,
-   "llm_planned": 200,
-   "llm_used": 0
-  },
-  {
-   "phase": 3,
-   "units_planned": 45,
-   "units_used": 0,
-   "llm_planned": 600,
-   "llm_used": 0
-  },
-  {
-   "phase": 4,
-   "units_planned": 90,
-   "units_used": 0,
-   "llm_planned": 150,
-   "llm_used": 0
-  },
-  {
-   "phase": 5,
-   "units_planned": 0,
-   "units_used": 0,
-   "llm_planned": 0,
-   "llm_used": 0
-  }
- ],
- "cards": [
-  {
-   "id": "0.1",
-   "type": "task",
-   "phase": 0,
-   "title": "Repo, uv lock file, pytest, GitHub Actions",
-   "owner": "Coding agent",
-   "deps": [],
-   "done_when": "CI runs an empty test suite",
-   "gpu": "",
-   "status": "done",
-   "notes": "[2026-11-16] Repo github.com/stephxu96/pruneagent; uv + Python 3.12; 8 smoke tests; CI green (run 43925161031)"
-  },
-  {
-   "id": "0.2",
-   "type": "task",
-   "phase": 0,
-   "title": "Colab job runner with the Colab CLI: named session, uv sync --locked, reconnect, download, always stop",
-   "owner": "Coding agent",
-   "deps": [
-    "0.1"
-   ],
-   "done_when": "A job runs on the T4 end to end and the session is released",
-   "gpu": "",
-   "status": "done",
-   "notes": "[2026-11-16] Deferred: Colab only needed for 1.7B work and T4 speed; 0.4's T4 half waits on it\n[2026-11-16] Done via Google Colab CLI 0.8.0 instead of a notebook. `colab run` failed 3 times (kernel stderr, 30 s silence limit, lost connection); scripts/colab_job.sh (new / exec / download / stop) worked."
-  },
-  {
-   "id": "0.3",
-   "type": "task",
-   "phase": 0,
-   "title": "Cache C4 calibration (128 × 2,048 tokens) and WikiText-2 validation and test splits",
-   "owner": "Coding agent",
-   "deps": [
-    "0.1"
-   ],
-   "done_when": "Cached files hashed in the manifest",
-   "gpu": "",
-   "status": "done",
-   "notes": "[2026-11-16] pruneagent data: C4 128×2048 (seed 0, Wanda procedure), WikiText-2 val 262,337 / test 299,078 tokens; rebuild byte-identical; manifest in git"
-  },
-  {
-   "id": "0.4",
-   "type": "task",
-   "phase": 0,
-   "title": "Dense Qwen3-0.6B-Base validation and test perplexity on Mac and T4",
-   "owner": "Coding agent",
-   "deps": [
-    "0.2",
-    "0.3"
-   ],
-   "done_when": "Numbers recorded",
-   "gpu": "Mac + T4",
-   "status": "done",
-   "notes": "Qwen3-0.6B-Base fp16. M4: val 13.2650, test 12.6601 (~2.2 s/window). T4: val 13.2654, test 12.6604 (~0.25 s/window, ~9x faster). Difference < 0.01%. Chat model for reference: val 22.19, test 20.96 (M4)."
-  },
-  {
-   "id": "G0",
-   "type": "gate",
-   "phase": 0,
-   "title": "Setup gate",
-   "owner": "Steph",
-   "deps": [
-    "0.4"
-   ],
-   "done_when": "All checks decided: go or fallback applied",
-   "gpu": "",
-   "status": "done",
-   "notes": "",
-   "checks": [
+  "title": "PruneAgent v0.8",
+  "start_date": "2026-11-16",
+  "total_days": 9,
+  "phases": [
     {
-     "label": "Dense 0.6B perplexity, Mac vs. T4",
-     "go_if": "Agree within 1%",
-     "fallback": "Fix the evaluation code before anything else",
-     "result": "go",
-     "observed": "M4 vs T4 differ by 0.003% (val) and 0.002% (test); T4 data hashes match the committed manifest"
+      "id": 0,
+      "name": "Setup",
+      "start": 1,
+      "end": 1,
+      "goal": "Repo, data and dense reference numbers ready"
+    },
+    {
+      "id": 1,
+      "name": "Feasibility",
+      "start": 1,
+      "end": 2,
+      "goal": "Every design assumption checked on 0.6B"
+    },
+    {
+      "id": 2,
+      "name": "Agent graph",
+      "start": 3,
+      "end": 4,
+      "goal": "End-to-end agent run on 0.6B"
+    },
+    {
+      "id": 3,
+      "name": "Tuning",
+      "start": 5,
+      "end": 6,
+      "goal": "Instructions tuned on 0.6B and frozen"
+    },
+    {
+      "id": 4,
+      "name": "Production + evaluation",
+      "start": 7,
+      "end": 9,
+      "goal": "1.7B run, final evaluation, report"
+    },
+    {
+      "id": 5,
+      "name": "Weight quantization (optional)",
+      "start": null,
+      "end": null,
+      "goal": "Only from leftover buffer"
     }
-   ]
+  ],
+  "budget_caps": {
+    "units": 200,
+    "llm": null
   },
-  {
-   "id": "1.1",
-   "type": "task",
-   "phase": 1,
-   "title": "Adapt Wanda to Qwen3; run Wanda at 50% on 0.6B (Wanda-50% reference, a backup since v0.8)",
-   "owner": "Coding agent",
-   "deps": [
-    "G0"
-   ],
-   "done_when": "Wanda-50% reference recorded: validation and test perplexity, 7 multiple-choice question sets",
-   "gpu": "T4",
-   "status": "done",
-   "notes": "[2026-11-16] Our Wanda 50% (all 7 block linears, C4 128×2048, layer by layer), M4 fp16: sparsity 0.5000; val ppl 23.68, test 22.57 (dense 13.27 / 12.66). Bar: val ≤ 26.05, test ≤ 24.83. Cross-check vs llm-compressor 0.8.1 pending; multiple-choice accuracy pending.\n[2026-11-16] Cross-check passed: llm-compressor 0.8.1 WandaPruningModifier on T4 gives val 23.679 / test 22.564 vs ours 23.683 / 22.569 (+0.01% / +0.02%; limit 2%). Multiple-choice accuracy still to do.\n[2026-11-17] Multiple-choice accuracy command added (ded851f); full run of unpruned and Wanda-50% started on T4\n[2026-11-17] First T4 run: mean accuracy unpruned 51.72%, Wanda-50% 43.80% (bar ≥ 41.80%); result file lost to a download bug (fixed a1a8d55), rerunning\n[2026-11-17] Rerun matches first run exactly. Bar: perplexity ≤ 26.05 (validation), mean accuracy ≥ 41.80% (Wanda-50% 43.80%, unpruned 51.72%). results/mc/qwen3-0.6b-base__colab.json"
-  },
-  {
-   "id": "1.2",
-   "type": "task",
-   "phase": 1,
-   "title": "Adapt FLAP scoring and bias compensation to grouped-query attention",
-   "owner": "Coding agent",
-   "deps": [
-    "G0"
-   ],
-   "done_when": "FLAP at its own allocation matches the adapted reference",
-   "gpu": "T4",
-   "status": "done",
-   "notes": "[2026-11-17] FLAP module, CLI and 9 tests written; FLAP calibration (WikiText-2 train, 1024×128) added to the data cache; reference check running on the Mac\n[2026-11-17] Matches adapted reference: 0 of 224 groups and 9 of 86,016 neurons differ (half- vs full-precision means). FLAP 20%: validation ppl 19.60, test 18.84 (bar 26.05)"
-  },
-  {
-   "id": "1.3",
-   "type": "task",
-   "phase": 1,
-   "title": "Uniform Wanda-sp on Qwen3",
-   "owner": "Coding agent",
-   "deps": [
-    "1.2"
-   ],
-   "done_when": "Matches its reference at a uniform cut",
-   "gpu": "T4",
-   "status": "done",
-   "notes": "[2026-11-17] Agent started 09:45 on its own branch\n[2026-11-17] Merged. Matches reference exactly (0 of 224 groups, 0 of 86,016 neurons differ). Wanda-sp 20%: validation ppl 25.98, test 25.29; removes 17.0% of block weights (attention cut rounds down to 1 of 8 groups)"
-  },
-  {
-   "id": "1.4",
-   "type": "task",
-   "phase": 1,
-   "title": "Pruner from a per-layer plan (all four strategies) + loader",
-   "owner": "Coding agent",
-   "deps": [
-    "1.1",
-    "1.2"
-   ],
-   "done_when": "Save-and-reload gives identical perplexity",
-   "gpu": "T4",
-   "status": "done",
-   "notes": "[2026-11-17] Agent started 09:45 on its own branch\n[2026-11-17] Merged. Save-and-reload exact: validation ppl 16.720146 both (mixed plan: 3 MLP narrowings + 1 double, 3 groups removed, layer 23 dropped, Wanda on 3 layers; 5.2% of block weights removed). Wanda scores from the dense model, per ADR-002"
-  },
-  {
-   "id": "1.5",
-   "type": "task",
-   "phase": 1,
-   "title": "Device estimator from a plan: weight bytes, bytes per token, prompt FLOPs; estimated tokens/s for a device target",
-   "owner": "Coding agent",
-   "deps": [
-    "1.4"
-   ],
-   "done_when": "Weight bytes match file size within 1%",
-   "gpu": "",
-   "status": "done",
-   "notes": "[2026-11-17] Agent started 10:12 on its own branch\n[2026-11-17] Merged. Estimated size vs saved file: -0.003% (dense and mixed plan; the gap is the file header). Datasheet speed estimate, mixed plan vs dense: T4 266 vs 256 tokens/s, M4 100 vs 96. M4 preset set to 24 GB"
-  },
-  {
-   "id": "1.6",
-   "type": "task",
-   "phase": 1,
-   "title": "Speed meter on M4 (Mac GPU) and T4; fix speed settings (Q3); record each machine as a device target",
-   "owner": "Steph + agent",
-   "deps": [
-    "1.4"
-   ],
-   "done_when": "Repeat runs vary < 5% on each machine",
-   "gpu": "M4 + T4",
-   "status": "done",
-   "notes": "[2026-11-17] Agent started 10:12 on its own branch\n[2026-11-17] Mac done (device test 94.8 GB/s, 3.48 TFLOPs; repeat spread < 3%). First T4 run hung after a lost connection with no result; relaunched 13:30, about 20 min.\n[2026-11-17] Done. T4: device test 233 GB/s, 21.9 TFLOPs. Medians of the two invocations agree within 4.2% on T4 and 2% on M4; single runs on T4 spread 9-18% (noisy VM). T4 decode only ~23 tok/s vs M4 ~51 tok/s: small model on T4 is held back by per-token overhead, not memory speed."
-  },
-  {
-   "id": "1.7",
-   "type": "task",
-   "phase": 1,
-   "title": "Check the speed estimate against measured speed on M4 and T4, ~10 plans (A6, A8)",
-   "owner": "Coding agent",
-   "deps": [
-    "1.5",
-    "1.6"
-   ],
-   "done_when": "Rank correlation and % error recorded per machine",
-   "gpu": "M4 + T4",
-   "status": "done",
-   "notes": "[2026-11-17] Agent started on its own branch\n[2026-11-17] Done. Rank agreement M4 0.97 generating / 0.99 prompt; T4 0.72 / 0.80. Estimate too fast everywhere: M4 by 56-63% on average with measured device figures, T4 by 200-800%. On T4, speed of generating is set mostly by the number of layers left (~1.65 ms per layer per token), not by weight size. 21.5 min of T4."
-  },
-  {
-   "id": "1.8",
-   "type": "task",
-   "phase": 1,
-   "title": "Layer-local probes for all four strategies; compare with full evaluation (A1)",
-   "owner": "Coding agent",
-   "deps": [
-    "1.4"
-   ],
-   "done_when": "Rank correlation recorded",
-   "gpu": "T4",
-   "status": "done",
-   "notes": "[2026-11-17] Agent started 10:12 on its own branch\n[2026-11-17] Merged. Probe vs full perplexity, Spearman: all 112 pairs 0.80; drop_layer 0.64, wanda 0.38, attention group 0.24, narrow_mlp -0.21. Good for choosing between strategies, weak within a strategy. Decision for G1"
-  },
-  {
-   "id": "1.9",
-   "type": "task",
-   "phase": 1,
-   "title": "FLAP and uniform Wanda-sp pruned to the largest ratio that keeps Wanda-50% quality (A7)",
-   "owner": "Coding agent",
-   "deps": [
-    "1.1",
-    "1.2",
-    "1.3"
-   ],
-   "done_when": "Savings recorded at that ratio",
-   "gpu": "T4",
-   "status": "done",
-   "notes": "[2026-11-17] Agent started 10:12 on its own branch\n[2026-11-17] Two Colab runs failed on agent bugs (fixed). Wanda-sp at the bar: ratio 0.203, 17.2% of block weights, val ppl 25.89, mean acc 42.88%. FLAP held back by accuracy, not perplexity: 23.5% removed still 40.51% acc (< 41.80). Third run launched ~11:50, about 75 min\n[2026-11-17] Done (run 3, T4). FLAP ratio 0.2044: 15.2% of weight memory removed, val ppl 19.98, acc 41.89% (limited by accuracy, clears by 0.09 pt). Wanda-sp ratio 0.2031: 12.7% removed, val ppl 25.89 (limited by perplexity), acc 42.88%. A7 holds (15.2% > 5%)."
-  },
-  {
-   "id": "1.10",
-   "type": "task",
-   "phase": 1,
-   "title": "Wanda at 50% on Qwen3-1.7B, recorded as the Wanda-50% reference (a backup since v0.8)",
-   "owner": "Coding agent",
-   "deps": [
-    "1.1"
-   ],
-   "done_when": "Wanda-50% reference recorded for 1.7B",
-   "gpu": "A100",
-   "status": "done",
-   "notes": "[2026-11-17] Agent started 09:45 on its own branch; Colab A100\n[2026-11-17] Merged. Ran on L4 (no A100 free), 28 min. 1.7B unpruned val ppl 9.87, mean acc 59.20%; Wanda-50% val 15.38, test 14.53, mean acc 49.18%. Bar: val ppl <= 16.92, mean acc >= 47.18%"
-  },
-  {
-   "id": "1.11",
-   "type": "task",
-   "phase": 1,
-   "title": "One agent round wired by hand: table → LLM → 3 candidates → evaluate",
-   "owner": "Steph + agent",
-   "deps": [
-    "1.5",
-    "1.8"
-   ],
-   "done_when": "Valid JSON; candidates evaluate",
-   "gpu": "T4",
-   "status": "done",
-   "notes": "[2026-11-17] Backend: Codex CLI (ChatGPT login), checked working\n[2026-11-17] Done. Codex proposed 3 plans at a 10% memory limit; all valid and within ~1 MB of the limit. Best: 15.72 perplexity (32 windows) vs Baseline: FLAP 15.40 (+2%); others 18.61 and 19.22. Codex follows the quick-test table too literally for dropping layers and ignores it for narrowing layer 1. ~42.5k tokens for 2 calls."
-  },
-  {
-   "id": "1.12",
-   "type": "task",
-   "phase": 1,
-   "title": "Gate subset: 32-window subset vs. full validation split on ~10 plans (A9)",
-   "owner": "Coding agent",
-   "deps": [
-    "1.4"
-   ],
-   "done_when": "Rank correlation recorded",
-   "gpu": "M4",
-   "status": "done",
-   "notes": "[2026-11-17] Agent started 10:12 on its own branch\n[2026-11-17] Merged. 32-window subset ranks 14 plans exactly like all 128 windows (Spearman and Kendall 1.000); no accept/reject decision changes at the bar. Subset reads 1-3% lower, cancelled by comparing with Wanda-50% on the same windows (23.36)"
-  },
-  {
-   "id": "G1",
-   "type": "gate",
-   "phase": 1,
-   "title": "Feasibility gate",
-   "owner": "Steph",
-   "deps": [
-    "1.1",
-    "1.2",
-    "1.3",
-    "1.4",
-    "1.5",
-    "1.6",
-    "1.7",
-    "1.8",
-    "1.9",
-    "1.10",
-    "1.11",
-    "1.12"
-   ],
-   "done_when": "All checks decided: go or fallback applied",
-   "gpu": "",
-   "status": "done",
-   "notes": "[2026-11-17] Steph decided the checks (see results). Codex CLI chosen for task 1.11; test call works (~19.5k tokens per call, mostly Codex's own context).\n[2026-11-17] Architecture v0.7: memory limit required; Baseline: Wanda-50% with no allowance for now; FLAP and Wanda-sp compared at the same memory limit\n[2026-11-17] Architecture v0.8: Baseline: FLAP (FLAP cut to the same memory limit) is the primary comparison; Wanda-50% and uniform Wanda-sp are optional backups; ShortGPT comparison dropped\n[2026-11-17] Gate closed: all checks decided; 1.11 done.",
-   "checks": [
+  "budget": [
     {
-     "label": "References reproduce (1.1–1.3)",
-     "go_if": "Within 2% of reference perplexity",
-     "fallback": "Reimplement fluctuation metric and bias compensation (A4); at most half a day",
-     "result": "go",
-     "observed": "Wanda within 0.02% of llm-compressor; FLAP: 0 of 224 groups, 9 of 86,016 neurons differ; Wanda-sp: identical"
+      "phase": 0,
+      "units_planned": 2,
+      "units_used": 0.3,
+      "llm_planned": 0,
+      "llm_used": 0
     },
     {
-     "label": "Save-and-reload (1.4)",
-     "go_if": "Identical perplexity",
-     "fallback": "Block phase 2 until fixed",
-     "result": "go",
-     "observed": "Identical: 16.720146 before and after reload"
+      "phase": 1,
+      "units_planned": 25,
+      "units_used": 2.4,
+      "llm_planned": 10,
+      "llm_used": 0
     },
     {
-     "label": "Probes rank like full evaluation (A1)",
-     "go_if": "Rank correlation ≥ 0.7",
-     "fallback": "Probes as hints only; more full evaluations per round",
-     "result": "go (partial)",
-     "observed": "0.80 across all 112 layer-strategy pairs; within one strategy: drop layer 0.64, Wanda 0.38, attention group 0.24, narrow MLP -0.21; decided: use quick tests to pick the pruning method, measure each layer's real quality loss once before the search to pick layers"
+      "phase": 2,
+      "units_planned": 20,
+      "units_used": 0,
+      "llm_planned": 200,
+      "llm_used": 0
     },
     {
-     "label": "Speed estimate ranks like measured speed on M4 and T4 (A6)",
-     "go_if": "Rank correlation ≥ 0.7 on both",
-     "fallback": "Measure tokens/s on the accepted plan every 5 rounds",
-     "result": "go",
-     "observed": "Rank agreement M4: 0.97 generating, 0.99 prompt; T4: 0.72 generating (just over 0.7; single T4 runs vary 11-25%), 0.80 prompt; decided: rank with the estimate, measure real speed every 5 rounds, add a per-layer cost to the estimate"
+      "phase": 3,
+      "units_planned": 45,
+      "units_used": 0,
+      "llm_planned": 600,
+      "llm_used": 0
     },
     {
-     "label": "Speed estimate close enough for phone estimates (A8)",
-     "go_if": "Within ~25% of measured speed on both machines",
-     "fallback": "Report phone targets as memory fit only",
-     "result": "fallback",
-     "observed": "Not close: estimate too fast by ~56-63% on M4 and ~200-830% on T4 on average, even with measured device figures. A fitted per-token overhead gets M4 within 25% but not T4; decided: phone results report memory fit only"
+      "phase": 4,
+      "units_planned": 90,
+      "units_used": 0,
+      "llm_planned": 150,
+      "llm_used": 0
     },
     {
-     "label": "Structured pruning saves memory near Wanda-50% quality (A7)",
-     "go_if": "FLAP saves ≥ 5% of weight memory within 10% of Wanda-50% perplexity and 2 points of its accuracy (the v0.6 allowance this check was set with)",
-     "fallback": "Continue; headline becomes how the agent mixes strategies",
-     "result": "go",
-     "observed": "FLAP at the bar removes 15.2% of weight memory (held back by accuracy, which it clears by only 0.09 points); uniform Wanda-sp removes 12.7%"
-    },
-    {
-     "label": "32-window subset ranks like the full split (A9)",
-     "go_if": "Rank correlation ≥ 0.9",
-     "fallback": "Gate on 64 windows",
-     "result": "go",
-     "observed": "1.000 on 14 plans (32 and 64 windows); no accept/reject decision changes"
-    },
-    {
-     "label": "The Wanda-50% reference is not trivial",
-     "go_if": "Wanda-50% validation perplexity > 1.3 × dense",
-     "fallback": "Weaker reference only if structured pruning matches it at > 30% saving; fix before phase 4",
-     "result": "go",
-     "observed": "Wanda-50% 23.68 vs unpruned 13.27 = 1.79x"
+      "phase": 5,
+      "units_planned": 0,
+      "units_used": 0,
+      "llm_planned": 0,
+      "llm_used": 0
     }
-   ]
-  },
-  {
-   "id": "2.1",
-   "type": "task",
-   "phase": 2,
-   "title": "State types per ARCHITECTURE.md §4.3 and §7",
-   "owner": "Coding agent",
-   "deps": [
-    "G1"
-   ],
-   "done_when": "Type-checked",
-   "gpu": "",
-   "status": "done",
-   "notes": "[2026-11-17] Agent started, no compute\n[2026-11-17] Done (schema.py, validator.py); round-1 plans pass and rebuild exactly."
-  },
-  {
-   "id": "2.2",
-   "type": "task",
-   "phase": 2,
-   "title": "Validator: structure, step-size and budget rules",
-   "owner": "Coding agent",
-   "deps": [
-    "2.1"
-   ],
-   "done_when": "Unit tests for every rule",
-   "gpu": "",
-   "status": "done",
-   "notes": "[2026-11-17] Agent started, no compute\n[2026-11-17] Done (schema.py, validator.py); round-1 plans pass and rebuild exactly."
-  },
-  {
-   "id": "2.3",
-   "type": "task",
-   "phase": 2,
-   "title": "Agent client, two backends behind one interface: Codex CLI and LLM API; shared cache and usage ledger",
-   "owner": "Coding agent",
-   "deps": [
-    "2.1"
-   ],
-   "done_when": "Same contract tests pass for a fake and both real backends; cached rerun makes no calls",
-   "gpu": "",
-   "status": "done",
-   "notes": "[2026-11-17] Agent started, no compute\n[2026-11-17] Done: one client, Codex default, API backup (fake-tested only), cache, usage log, 60-call cap."
-  },
-  {
-   "id": "2.4",
-   "type": "task",
-   "phase": 2,
-   "title": "LangGraph graph with all nodes and edges",
-   "owner": "Coding agent",
-   "deps": [
-    "2.2",
-    "2.3"
-   ],
-   "done_when": "Graph compiles; each edge tested with a fake LLM",
-   "gpu": "",
-   "status": "done",
-   "notes": "[2026-11-17] Agent started (fakes only, no compute)\n[2026-11-17] Done: graph.py, 14 fake-only tests. Placeholder prompt (2.9), in-memory checkpoints (2.7/2.8). Invalid replies count as rounds."
-  },
-  {
-   "id": "2.5",
-   "type": "task",
-   "phase": 2,
-   "title": "Candidate evaluation (≤ 3) on a 32-window subset, skipping unchanged early layers; candidates spread across Mac and Colab",
-   "owner": "Coding agent",
-   "deps": [
-    "2.4"
-   ],
-   "done_when": "Skipping unchanged early layers gives the same perplexity as running every layer; same results in parallel and sequential mode",
-   "gpu": "M4 + T4",
-   "status": "done",
-   "notes": "[2026-11-17] Agent started (2.12: up to 2 tiny Codex calls)\n[2026-11-17] Done: candidate_eval.py; reruns only from the first changed layer (matches full run within 1e-6); ~80% less time per round (estimated)."
-  },
-  {
-   "id": "2.6",
-   "type": "task",
-   "phase": 2,
-   "title": "Gate: 15% per-step limit, lowest perplexity wins",
-   "owner": "Coding agent",
-   "deps": [
-    "2.5"
-   ],
-   "done_when": "Gate unit tests",
-   "gpu": "",
-   "status": "done",
-   "notes": "[2026-11-17] Agent started (2.12: up to 2 tiny Codex calls)\n[2026-11-17] Done: gate keeps smallest perplexity rise per MB freed among candidates within 15%; zero-MB candidates can't win."
-  },
-  {
-   "id": "2.7",
-   "type": "task",
-   "phase": 2,
-   "title": "Rollback to any earlier accepted plan",
-   "owner": "Coding agent",
-   "deps": [
-    "2.4"
-   ],
-   "done_when": "Restores exact earlier perplexity",
-   "gpu": "T4",
-   "status": "done",
-   "notes": "[2026-11-17] Agent started, no compute\n[2026-11-17] Done: runstore.py; runs/<run-id>/ with SQLite checkpoints, plan JSON, decision log; rollback; runs/resume commands; kill-and-resume tests."
-  },
-  {
-   "id": "2.8",
-   "type": "task",
-   "phase": 2,
-   "title": "Checkpoints (SQLite + plan JSON) and decision log (JSONL)",
-   "owner": "Coding agent",
-   "deps": [
-    "2.4"
-   ],
-   "done_when": "Log schema test",
-   "gpu": "",
-   "status": "done",
-   "notes": "[2026-11-17] Agent started, no compute\n[2026-11-17] Done: runstore.py; runs/<run-id>/ with SQLite checkpoints, plan JSON, decision log; rollback; runs/resume commands; kill-and-resume tests."
-  },
-  {
-   "id": "2.9",
-   "type": "task",
-   "phase": 2,
-   "title": "Agent instructions v1: neutral strategy descriptions, objective stated",
-   "owner": "Steph",
-   "deps": [
-    "1.11"
-   ],
-   "done_when": "Reviewed against the ADR-007 neutrality rule",
-   "gpu": "",
-   "status": "done",
-   "notes": "[2026-11-17] Drafting with Steph\n[2026-11-17] Done: instructions_v1.txt (Steph's template + 3 agreed edits), filled by code; preview in results/agent_round/v1_prompt_round1_preview.txt. Note: the measured-damage section currently comes from task 1.8's 128-window table; switch to the new C4 32-window damage table when it merges."
-  },
-  {
-   "id": "2.10",
-   "type": "task",
-   "phase": 2,
-   "title": "Pick the default backend (Codex or API) and pin its model; trim Codex's context with a dedicated profile",
-   "owner": "Steph",
-   "deps": [
-    "1.11"
-   ],
-   "done_when": "Pinned in config; tokens per call recorded",
-   "gpu": "",
-   "status": "done",
-   "notes": "[2026-11-17] Agent started, no compute\n[2026-11-17] Done: Codex pinned to gpt-5.6-terra, low effort; call overhead trimmed from 19.4k to 3.1k tokens. Sessions to be saved (not ephemeral) so 2.12 can read usage limits.\n[2026-11-17] Effort check (one answer per setting): high best (20.45 vs FLAP 18.84; low 21.95, medium 21.52). Steph chose high as default. Repeats and trimmed-vs-untrimmed to be settled in 3.1."
-  },
-  {
-   "id": "2.11",
-   "type": "task",
-   "phase": 2,
-   "title": "Device target: feasibility check with early warning, stop at target, final warning with closest plan and gap",
-   "owner": "Coding agent",
-   "deps": [
-    "2.4",
-    "1.5"
-   ],
-   "done_when": "Unit tests with an impossible, an already-met and a reachable target",
-   "gpu": "",
-   "status": "done",
-   "notes": "[2026-11-17] Steph: memory limit applies to weights only (model file size); attention cache reported separately in the device report.\n[2026-11-17] Agent started, no compute\n[2026-11-17] Done: device.py; weights-only limit; cache reported separately at 2,048 tokens; per-layer cost M4 0.23 ms, T4 1.40 ms (fitted on the 10 speed-check plans, in-sample)."
-  },
-  {
-   "id": "2.12",
-   "type": "task",
-   "phase": 2,
-   "title": "Usage limits: pre-run estimate, live readings, pause at 90% or on limit; `runs` list and `resume <run-id>` (no id only when exactly one run is paused)",
-   "owner": "Coding agent",
-   "deps": [
-    "2.3",
-    "2.8"
-   ],
-   "done_when": "Tests with recorded limit readings: fits, warns, pauses, resumes without repeating a call",
-   "gpu": "",
-   "status": "done",
-   "notes": "Measured 2026-11-16: 5 calls ≈ 2% of the 5-hour window, < 1% weekly (Plus plan)\n[2026-11-17] Agent started (2.12: up to 2 tiny Codex calls)\n[2026-11-17] Done: readings from saved Codex sessions in ~/.codex-pruneagent (login linked to ~/.codex/auth.json); estimate before each run; pause at 90%; resume after reset. 2 real calls."
-  },
-  {
-   "id": "G2",
-   "type": "gate",
-   "phase": 2,
-   "title": "Midpoint gate",
-   "owner": "Steph",
-   "deps": [
-    "2.1",
-    "2.2",
-    "2.3",
-    "2.4",
-    "2.5",
-    "2.6",
-    "2.7",
-    "2.8",
-    "2.9",
-    "2.10",
-    "2.11",
-    "2.12"
-   ],
-   "done_when": "All checks decided: go or fallback applied",
-   "gpu": "",
-   "status": "done",
-   "notes": "[2026-11-17 night] Handoff: pending merges: task-2.9 (instructions v1, agent a1d5f97528d997286) and damage-table (agent ad96b203585bf61af, Mac GPU). After both: show Steph the rendered v1 prompt; midpoint run on 0.6B needs her go-ahead.\n[2026-11-17 night] Steph approved an overnight midpoint run: Qwen3-0.6B, 10% memory cut, vs Baseline: FLAP; Mac GPU only, ~40-60 Codex calls (auto-pause at 90%). Needs: merge task-2.9, damage-table, run-command; then start via scripts/mac_gpu.sh + caffeinate.\n[2026-11-18 ~00:00] run-command merged. Quick tests (probes) were made with old WikiText-calibrated scores: recompute queued on Mac GPU with C4 scores -> results/probes/qwen3-0.6b-base__mps__float16.json (run picks the mps file). Next: damage-table merge, dry run, then midpoint run.\n[2026-11-18 00:46] Midpoint run started: runs/20261118-0046-qwen3-0.6b-codex (10% cut, Codex high, Mac GPU). Damage table merged (summary in results/damage_table/summary.md); quick tests recomputed with C4 on the Mac.\n[2026-11-18 01:40] Midpoint run done in 13 rounds (all kept). Agent 1,071.4 MB: test ppl 15.55 vs Baseline: FLAP 17.90 (13% lower); unseen validation 16.46 vs 18.46. One run; accuracy not yet measured. results/midpoint/summary.md. Gate decision is Steph's.\n[2026-11-18 08:38] Accuracy check (7 question sets) running on the Mac GPU for the agent's model and Baseline: FLAP; no Codex, no Colab. Expected ~1-1.5 h, done ~09:40-10:10.\n[2026-11-18 09:52] Accuracy check done (74 min, Mac GPU): agent 46.3% mean vs Baseline: FLAP 44.6% (unpruned 51.7%, Colab). Agent ahead on 4 of 7 sets. Added to results/midpoint/summary.md.\n[2026-11-18 10:05] Accuracy reported per question set, no plain mean (sets range 277-10,042 questions): agent clearly ahead on arc_easy (+6.7) and boolq (+2.4), FLAP clearly ahead on none, 5 too close to call.\n[2026-11-18 10:16] Running the full check at a 30% memory cut (to exercise the undo step): agent run, then held-out perplexity, then accuracy, all on the Mac GPU. Expected ~2.5-3 h, done ~13:00-13:15.\n[2026-11-18 11:04] 30% run paused by Steph (moving the laptop) after 18 rounds, 48 min: 17 kept, 1 undone (round 5, a 4th layer drop at +16%). 955 MB of 834.5 MB limit reached so far. Resume: ~25 min of run, then held-out (~15 min) and accuracy (~75 min).\n[2026-11-18 12:23] 30% run finished: memory limit met, 3 rollbacks, 93 min running, 32 calls. Held-out check running, then accuracy; done ~13:40.\n[2026-11-18 15:10] 30% run results: test ppl agent 41.8 vs Baseline: FLAP 427 (unpruned 12.7). FLAP curve at 7 cuts: breaks down between 15% (25.9) and 20% (165); 10% and 30% reproduce exactly. Accuracy at 30%: both near guessing on most sets; agent clearly ahead on boolq, arc_easy, hellaswag; FLAP clearly ahead on none. All in results/midpoint/summary.md; chart results/flap_curve/test_ppl_by_cut.png. Gate decision is Steph's.\n[2026-11-18 17:20] Agent run at a 20% memory cut (FLAP's cliff) with the held-out check: Mac GPU, Codex ~25 calls. Expected ~75 min, done ~18:35. [2026-11-18 18:44] 20% run done: test perplexity agent 21.99 vs FLAP 165.19; 20 calls, 2 undone steps; added to chart and results/midpoint/summary.md. [2026-11-19] Passed (Steph): all four conditions met by the 30% run; midpoint report delivered.",
-   "checks": [
+  ],
+  "cards": [
     {
-     "label": "End-to-end run on 0.6B",
-     "go_if": "≥ 1 ACCEPT and ≥ 1 ROLLBACK, under 2 h and 60 agent calls",
-     "fallback": "One candidate per round (descoping step 3); retry the next morning",
-     "result": "pending",
-     "observed": "10% run: 13 ACCEPT, 0 ROLLBACK (24 min, 13 calls). 30% run (20261118-1016): 32 rounds, 3 ROLLBACK (rounds 5, 27, 28), 2 INVALID (rounds 30-31, repeated plans), limit met at 833.5 MB; 93 min running time (paused once, 11:04-11:33), 32 agent calls, ~397k tokens. All four conditions met."
-    }
-   ]
-  },
-  {
-   "id": "3.1",
-   "type": "task",
-   "phase": 3,
-   "title": "Tuning runs on 0.6B (~8–10, queued overnight; Mac and Colab in parallel); compare with Baseline: FLAP at the same memory limit",
-   "owner": "Steph",
-   "deps": [
-    "G2"
-   ],
-   "done_when": "Each run logged with instruction version",
-   "gpu": "T4",
-   "status": "done",
-   "notes": "[2026-11-17] Include repeats per setting: reasoning effort, and trimmed vs untrimmed Codex setup (old untrimmed low answer scored 19.69 vs trimmed high 20.45).\n[2026-11-17] Method agreed: prompt optimizer (docs/prompt_optimizer_plan.md) with 4 changes: current system, confirm edits on held-out windows, 2-3 repeats per version, Steph approves each edit. Build after G2. [2026-11-19 11:40] Tuning rounds 1-2 run by the coding agent (Steph delegated). 20% cut, 2 runs per version, scored on unseen validation only (scripts/tuning_check.py). Run A (v1 repeat) 11:12, then v2 x2 (~12:30-15:00), then v3 x2 (~15:00-17:30). Diagnoses in docs/tuning/. [2026-11-19 12:16] Run A (v1 repeat) replayed yesterday's v1 run from the shared answer cache (same 23.22, no Codex use), so it says nothing about variance. Added --fresh-answers (per-run cache); v2-b, a fresh v1 repeat (v1-c) and the v3 runs use it. New finish ~18:30. [2026-11-19 13:40] Paused by Steph after v2-b (she is moving). v2-a done: 22.98 on unseen text vs v1 23.22, 28 rounds, no rollbacks. v2-b running (~15:00). Still to do on resume: v1-c fresh repeat, then v3 x2. [2026-11-19 15:34] v2-b done: 25.20 on unseen text (reached the limit at round 39 of 40; undid rounds 10-29 at round 30). v2 runs: 22.98 and 25.20, so run-to-run spread is ~2 points, larger than the v1-v2 gap. Paused. On resume: v1-c first, then decide v3. [2026-11-19 15:50] Steph approved: round 2 is best of 2 runs instead of rewording (docs/tuning/round2-best-of.md, `pruneagent best-of`). v2 pair: best of 2 = 22.98 vs 24.09 single-run average. Waiting on Steph to resume: v1-c (~1 h 15 min-2 h incl. check), then the v1 pair pick. [2026-11-19 16:30] Done (Steph): minor prompt changes don't reliably improve results; the same instructions vary ~2 points run to run, more than the v1-v2 gap. Finding: docs/tuning/finding.md. Keeping v1. v1-c (running, ~17:15-17:30) adds the v1 spread to the finding. [2026-11-19 16:35] Best of 2 dropped (Steph); code and note removed. [2026-11-19 17:25] v1-c paused at round 22 (1,011 MB of 954, Steph moving). Resume: `pruneagent resume 20261119-tune-v1-c` via scripts/mac_gpu.sh, then scripts/tuning_check.py runs/20261119-tune-v1-c (~15-30 min + 3 min). [2026-11-19 18:05] v1-c done: 23.23 on unseen text (27 rounds, different cuts from the 11-18 v1 run's 23.22). Finding updated. Mac free for 3.7."
-  },
-  {
-   "id": "3.2",
-   "type": "task",
-   "phase": 3,
-   "title": "Neutrality check on every instruction change",
-   "owner": "Steph",
-   "deps": [
-    "2.9"
-   ],
-   "done_when": "Diff reviewed",
-   "gpu": "",
-   "status": "done",
-   "notes": [
-    "[2026-11-17] Neutrality enforced by the optimizer's constraints plus Steph's approval of each edit.",
-    "[2026-11-22 10:52] Closed: instructions frozen (method final, 2026-11-21); every instruction change was reviewed and approved by Steph."
-   ]
-  },
-  {
-   "id": "3.3",
-   "type": "task",
-   "phase": 3,
-   "title": "Kill-and-resume test",
-   "owner": "Coding agent",
-   "deps": [
-    "2.8"
-   ],
-   "done_when": "Resumed run matches an uninterrupted run",
-   "gpu": "T4",
-   "status": "done",
-   "notes": "\n[2026-11-18 12:50] Done. tests/test_kill_resume.py (tiny model, CPU, deterministic fake agent): killed during an agent call, and killed while measuring candidates, both resume to exactly the same rounds, perplexities, memory and final plan as an uninterrupted run; the second makes no extra agent call. A guard test confirms the comparison tells different runs apart. Real-world case: the 30% run (20261118-1016) was paused at round 18 and resumed to finish. Also fixed two usage-limit tests that expired at 06:32 UTC today (clock now pinned). Full suite: 383 passed."
-  },
-  {
-   "id": "3.5",
-   "type": "task",
-   "phase": 3,
-   "title": "Report writer: quality, memory, speed, strategy counts, rationale log",
-   "owner": "Coding agent",
-   "deps": [
-    "2.8"
-   ],
-   "done_when": "Report builds from a tuning run",
-   "gpu": "",
-   "status": "done",
-   "notes": " [2026-11-19] `pruneagent report <run-id>` writes runs/<id>/report/: report.md (plain words), path/layers/rounds charts, report.json. Built for the 10/20/30% runs; a tuning run will build the same way."
-  },
-  {
-   "id": "3.6",
-   "type": "task",
-   "phase": 3,
-   "title": "Web application on top of the tools (ADR-008): FastAPI server + job runner, React interface; also the demo (Q2)",
-   "owner": "Coding agent",
-   "deps": [
-    "G2"
-   ],
-   "done_when": "From the browser a user can start a run with the same settings as the command line (same command), watch it, pause and continue it, and download the smaller model; API and interface tests pass",
-   "gpu": "M4",
-   "status": "done",
-   "notes": [
-    "[2026-11-19] Replaces the demo notebook. Architecture v0.9 approved by Steph (React + FastAPI). ~2 days of build; no Codex or GPU needed except the final live-run check.",
-    "[2026-11-19 10:10] Built: FastAPI server + job runner, React app (home, run replay with model map and 'every idea tested' chart, comparison, new run). Tested against the 3 finished runs. Live run left for Steph to trigger.",
-    "[2026-11-19 21:55] Steph: the app wasn't designed as a whole. Draft design for review: docs/APP_DESIGN.md (users, main path, pages, runtime, look and wording, gap list). Feature work waits for it. First browser-started run: 1.7B at 10%, 21:33.",
-    "[2026-11-19 22:40] First browser-started run finished: 20261119-2133-qwen3-1.7b-codex, 1.7B at 10% smaller, 43 min, 7 rounds all kept; sample-text error 9.78 -> 10.84 (11% worse) vs FLAP 11.23 (15% worse) at the same size. Final check not run yet. Left for done: pause and continue from the browser. App design reviewed with Steph: docs/APP_DESIGN.md (two user stories; background workflow service).",
-    "[2026-11-20 09:40] Pre-phase-4 app check: 419 + 4 tests pass; every page rendered. Fixed: Compare now shows quiz scores and keeps FLAP's 0.6B curve to 0.6B runs; run page no longer goes blank without WebGL (flat map); time estimates include the checks (55-75 min per GB, was a fixed 20 min); 'Past runs' wording. Left: Steph's browser test of start, pause, continue.",
-    "[2026-11-22 10:52] Criteria changed (Steph): the app is the user flow, not matching results (AI runs are not deterministic; settings are the same by construction). Met: same command (tests/test_web.py:61), pause/cancel/continue (:80), download (:198); real runs started, queued and watched from the browser. 434 + 5 tests pass."
-   ]
-  },
-  {
-   "id": "3.7",
-   "type": "task",
-   "phase": 3,
-   "title": "1.7B evidence and dry run: C4 scores, quick tests, measured damage table, then a round-1 dry run (no Codex call)",
-   "owner": "Coding agent",
-   "deps": [
-    "G2"
-   ],
-   "done_when": "Scores, quick tests and damage table saved for Qwen3-1.7B-Base; dry run renders round 1",
-   "gpu": "M4",
-   "status": "done",
-   "notes": [
-    "[2026-11-18 08:45] Added: the agent's evidence is per model and none exists for 1.7B. ~6 h Mac GPU (damage table ~5-6 h), no Codex, no Colab. Run after the midpoint report, e.g. overnight.",
-    "[2026-11-19] Steph: run tonight (Mac GPU ~6 h, no Codex). The web app blocks 1.7B runs until it is done.",
-    "[2026-11-19 18:11] Started on the Mac: scores + quick tests (~20-40 min), damage table (~5-6 h, 32 windows like 0.6B), then round-1 dry run. Expected done ~00:00-01:30. Each step resumes from its own file if interrupted.",
-    "[2026-11-19 21:06] Done in 2 h 55 min (damage table 161 min, not the 5-6 h estimated). Scores (checkpoints/, not in git), quick tests and damage table saved for Qwen3-1.7B-Base; round-1 dry run renders (results/damage_table/qwen3-1.7b-base__mps__float16__dry_run.txt). Unpruned 1.7B: 9.78 on the damage-table text. Quick tests vs measured (rank agreement): remove layer 0.61, attention 0.25, slim -0.31, so as on 0.6B the table, not the quick tests, picks layers.",
-    "[2026-11-20 08:55] Quiz check (18,904 questions, question-weighted) on all four finished runs: agent ahead of FLAP every time. 1.7B 10%: 54.3% vs 51.9%; 0.6B 10/20/30%: 45.2/40.6/36.8% vs 43.8/34.6/31.2%. docs/quiz/finding.md"
-   ]
-  },
-  {
-   "id": "3.8",
-   "type": "task",
-   "phase": 3,
-   "title": "Bring your own model (FR17): name a Hugging Face model or local folder; layout and memory check; in-app \"Prepare this model\" job (scores, quick tests, damage table) with time estimate, progress, pause/resume; tested on one model outside Qwen3",
-   "owner": "Coding agent",
-   "deps": [
-    "3.6",
-    "3.7"
-   ],
-   "done_when": "A user can name a model and get a plain yes or refusal (including sign-in for gated models), start its setup with a time estimate, watch progress, pause and continue; setup follows the same rules as built-in models; tests pass",
-   "gpu": "M4",
-   "status": "done",
-   "notes": [
-    "[2026-11-19 21:20] Added to scope by Steph: needed for a user-friendly app. Code assumes the Qwen3/Llama layout; only Qwen3 tried so far. Mac time: preparing a ~1-2B model takes ~1-3 h (1.7B took 2 h 55 min).",
-    "[2026-11-19 21:26] Built and merged: `pruneagent check-model` / `prepare`, Your models page (check, prepare with progress and time left, pause/continue), added models in the pickers. Supported: Qwen3, Qwen2, Llama, Mistral (tiny-model tests: prune, generate, reload, exact size); Gemma, Phi and expert models refused in plain words. Local folders later. Left for done: prepare one model outside Qwen3 for real (SmolLM2-360M, Llama kind: ~1 h 45 min-2 h 45 min Mac GPU, no Codex), then a run on it from the browser (Steph triggers).",
-    "[2026-11-22 10:52] Criteria changed (Steph): setup is triggered by the user bringing a model, not run in advance. Met: check and setup API (tests/test_web.py:174), progress (:156), setup on the C4 gate passages like built-in models (cli prepare); real check of gated meta-llama/Llama-3.2-1B passed on this Mac."
-   ]
-  },
-  {
-   "id": "3.9",
-   "type": "task",
-   "phase": 3,
-   "title": "Start-run confirmation as a designed dialog (replaces the browser pop-up): model, target size, time, usage limits, lid-open reminder; offers the feasibility check first",
-   "owner": "Coding agent",
-   "deps": [
-    "3.6"
-   ],
-   "done_when": "Start run opens the dialog; Cancel, Escape and the backdrop close it; not-feasible sizes can't start",
-   "gpu": "—",
-   "status": "done",
-   "notes": [
-    "[2026-11-19 21:34] Requested by Steph: the start-run warning was the browser's plain pop-up.",
-    "[2026-11-19 21:45] Live (interface only; deployed during the 1.7B run without touching it)."
-   ]
-  },
-  {
-   "id": "3.10",
-   "type": "task",
-   "phase": 3,
-   "title": "Progress view for an active run: where it is, how far to the target, time left",
-   "owner": "Coding agent",
-   "deps": [
-    "3.6"
-   ],
-   "done_when": "A running run shows its progress at a glance, updated live",
-   "gpu": "—",
-   "status": "done",
-   "notes": [
-    "[2026-11-19 21:34] Requested by Steph; queued after 3.9.",
-    "[2026-11-19 21:55] On hold until docs/APP_DESIGN.md is reviewed.",
-    "[2026-11-19 22:40] After 3.11 and 3.12 (docs/APP_DESIGN.md §6).",
-    "[2026-11-20 00:25] Done: progress panel at the top of an active run (stages, size against target, quality so far, rounds, time left, pause/continue); tests started on their own show their stage and time left from their progress line."
-   ]
-  },
-  {
-   "id": "3.11",
-   "type": "task",
-   "phase": 3,
-   "title": "Tools and app as two products (docs/APP_DESIGN.md §4.1): the tools service (tools API + workflow runner, native, with the GPU) and the app (interface + forwarding server, in a container); releases; scripts/start.sh",
-   "owner": "Coding agent",
-   "deps": [
-    "3.6"
-   ],
-   "done_when": "Restarting or updating the web app during a run changes nothing in the run; a workflow continues after the service restarts; a new release doesn't change a running workflow",
-   "gpu": "—",
-   "status": "done",
-   "notes": [
-    "[2026-11-19 21:45] Raised by Steph: deploying should not depend on whether a run is going. Today the run re-reads instruction files every round and a restart marks running jobs 'Interrupted'.",
-    "[2026-11-19 21:55] On hold until docs/APP_DESIGN.md is reviewed.",
-    "[2026-11-19 22:05] Steph: long-running work must be a background workflow, separate from the app; deployment must not affect it. Design in docs/APP_DESIGN.md §4.1-4.3. On hold until the design is reviewed.",
-    "[2026-11-19 22:40] Design accepted; building it now (feature work resumes).",
-    "[2026-11-19 23:55] Built and live in main. Steph: proper software boundary between the user app and the command-line tools; containers for the app (a container can't use the Mac GPU, so the tools stay native). Checked end to end: browser → app → tools API → workflow runner → release b7b46…. macOS launch agents dropped (blocked by Documents privacy). Left: build and run the app container, once Docker is installed (not on this Mac yet); until then start.sh runs the app natively.",
-    "[2026-11-20 00:10] App container built and running (pruneagent-app, 244 MB, no PyTorch or data), reaching the native tools API at host.docker.internal:8124; scripts/start.sh does both. Restart/update safety checked by tests (re-attach, own exit codes, releases); the next live run confirms it in practice.",
-    "[2026-11-20 00:00] Confirmed live: start.sh deployed a new tools release and restarted the tools service during the 1.7B quiz check; the check kept the same process (94211) and its own release e8bea…."
-   ]
-  },
-  {
-   "id": "3.12",
-   "type": "task",
-   "phase": 3,
-   "title": "One project database for every record and result (ADR-010): runs/pruneagent.sqlite; files only for model weights and logs",
-   "owner": "Coding agent",
-   "deps": [
-    "3.11"
-   ],
-   "done_when": "The app, runs and checks read and write only the database; every /api answer is the same as before the move; old files archived",
-   "gpu": "—",
-   "status": "done",
-   "notes": [
-    "[2026-12-01 21:00] Steph: runs should be in a database as a design principle; ADR-010 schema accepted, move after the 10% run's checks.",
-    "[2026-12-01 22:15] Done and live (release 5d6a40e). Imported 13 runs, 72 checks and speed sittings, 284 AI calls, 23 jobs; every record reads back equal to its file; all 66 /api answers identical before the move, after the import and after archiving the old files to runs/archive-pre-010/. Committed results/ files stay as exports. New: pruneagent db import | export | backup | archive; daily backup by the tools service."
-   ]
-  },
-  {
-   "id": "3.12",
-   "type": "task",
-   "phase": 3,
-   "title": "App structure per docs/APP_DESIGN.md: two user stories (Models page for model setup; Prune a model: select your model → where it runs → the answer → start), size from the device with the check run on its own, Runs home, Activity page, shared parts, 'set up' wording",
-   "owner": "Coding agent",
-   "deps": [
-    "3.11"
-   ],
-   "done_when": "Both stories work end to end in the browser; no size slider or check button; interface tests pass",
-   "gpu": "—",
-   "status": "done",
-   "notes": [
-    "[2026-11-19 22:40] From the app design review.",
-    "[2026-11-20 00:25] Done: two stories (Models for setup, Prune a model for pruning), size from the device with the check run on its own, Runs home with work under way, Activity page, setup in two parts (load the model as its own step, then generate assets), one shared step bar. Not done: a full restyle of every part to §5.1 (each part already looks the same across pages)."
-   ]
-  },
-  {
-   "id": "3.13",
-   "type": "task",
-   "phase": 3,
-   "title": "Evaluate as a step of the pruning story: unseen-text test and question sets run on their own after the run, with progress, time in the estimate, and results against the original and FLAP",
-   "owner": "Coding agent",
-   "deps": [
-    "3.11"
-   ],
-   "done_when": "A run that meets its target gets heldout.json and accuracy.json with no click; the run page shows the evaluation's progress, then its results",
-   "gpu": "M4",
-   "status": "done",
-   "notes": [
-    "[2026-11-19 22:40] From the app design review (open question 1: recommended yes).",
-    "[2026-11-19 22:55] Steph: evaluate is part of the UI user flow. Workflow side done in 3.11 (pruning = run → unseen-text test → question sets); page and time estimate left.",
-    "[2026-11-20 00:00] Done. Pruning workflow runs run → unseen-text test → quiz questions with no click; run page has an Evaluation section: both tests, each waiting/running/done/not run (Run it), results against the original and FLAP, weighted quiz score then each set. Quizzes queued for the 1.7B run (05:15-06:00) and the 0.6B 20% run (06:30-07:30); measured pace ~2 h 40 min per model on 1.7B. Left for later: quiz time in the start estimate."
-   ]
-  },
-  {
-   "id": "3.14",
-   "type": "task",
-   "phase": 3,
-   "title": "Download the smaller model itself (saved model + plan, FR12) as the pruning workflow's last step",
-   "owner": "Coding agent",
-   "deps": [
-    "3.11"
-   ],
-   "done_when": "The run page offers the saved model; it reloads to the same quality",
-   "gpu": "—",
-   "status": "done",
-   "notes": [
-    "[2026-11-19 22:40] From the app design review.",
-    "[2026-11-20 00:45] Done: pruneagent save (rebuild from the last kept plan on the processor, strict reload, zip with plan and HOW_TO_USE.txt), pruning's last workflow step, download endpoint, app streams large files, run page Your model. Checked for real: 0.6B 10% run built and downloaded through the container (1.07 GB in 8 s)."
-   ]
-  },
-  {
-   "id": "3.15",
-   "type": "task",
-   "phase": 3,
-   "title": "Second search strategy, layer by layer (ADR-009): one pass, first layer to last, up to 3 cut plans per layer from a bank of cuts; switchable per run, same evaluation; compare with several layers per step on 0.6B at 20% smaller",
-   "owner": "Coding agent",
-   "deps": [
-    "3.1"
-   ],
-   "done_when": "A layer-by-layer 0.6B 20% run (started by Steph) is checked like the others and compared with the several-layers runs and FLAP",
-   "gpu": "M4",
-   "status": "done",
-   "notes": [
-    "[2026-11-20 10:45] Steph: the proposal's 'layer by layer' was never made a rule; candidates have changed several layers since v0.6. Keep that as one strategy and add layer-by-layer as a second, switchable, with identical evaluation.",
-    "[2026-11-20 10:45] Built: search.py, RunConfig.search, validator rule max_layers_per_candidate, {candidate_rule} in the instructions (several-layers prompt byte-identical, tested), --search on run, app start dialog choice, 'How it cuts' on runs, Compare line per strategy. Waiting for Steph's test run.",
-    "[2026-11-20 11:05] Rebuilt per Steph: a sweep, exactly one round per layer (28 for 0.6B and 1.7B); round k decides layer k; the AI proposes up to 3 cut plans for it from the bank (slim 1-7 steps, remove 1-7 attention units, remove the layer, or leave it); the shared gate keeps the best. Ends after the last layer or at the memory limit. Prompt shows 'This round' with the bank and an even share per layer; no rollback. Estimates: 28 rounds at past pace per round.",
-    "[2026-11-20 17:16] Steph started the run (0.6B, 20% smaller, one layer per step): 20261120-1716-qwen3-0.6b-codex. Round 1 left layer 0 as it is.",
-    "[2026-11-20 19:34] Done. Run 20261120-1716: quiz 40.2% (several layers per step 40.6%, FLAP 34.6%); unseen text 24.9 (23.2, FLAP 175.1); 28 AI calls vs 20. Steph: keep both. Finding: docs/strategy/finding.md. Follow-ups (built, deploy after 4.2 ends): a reason required when a layer is left as it is; the start popup recommends the strategy with fewer AI calls."
-   ]
-  },
-  {
-   "id": "G3",
-   "type": "gate",
-   "phase": 3,
-   "title": "Freeze gate",
-   "owner": "Steph",
-   "deps": [
-    "3.1",
-    "3.2",
-    "3.3",
-    "3.5",
-    "3.6"
-   ],
-   "done_when": "All checks decided: go or fallback applied",
-   "gpu": "",
-   "status": "done",
-   "notes": [
-    "[2026-11-17] Architecture v0.8: task 3.4 (ShortGPT cut to the same memory limit) dropped and removed from the board; FLAP is the one primary baseline",
-    "[2026-11-22 10:52] Closed: all checks decided (3.1, 3.2, 3.3, 3.5, 3.6 done); method frozen 2026-11-21 with the keep-or-undo check on C4 passages (ADR-004)."
-   ],
-   "checks": [
+      "id": "0.1",
+      "type": "task",
+      "phase": 0,
+      "title": "Repo, uv lock file, pytest, GitHub Actions",
+      "owner": "Coding agent",
+      "deps": [],
+      "done_when": "CI runs an empty test suite",
+      "gpu": "",
+      "status": "done",
+      "notes": "[2026-11-16] Repo github.com/stephxu96/pruneagent; uv + Python 3.12; 8 smoke tests; CI green (run 43925161031)"
+    },
     {
-     "label": "Instructions frozen at a tagged commit by end of D6",
-     "go_if": "Tag exists; no later changes",
-     "fallback": "Freeze anyway at end of D6; report results below FLAP as they are (S4)",
-     "result": "pending",
-     "observed": ""
+      "id": "0.2",
+      "type": "task",
+      "phase": 0,
+      "title": "Colab job runner with the Colab CLI: named session, uv sync --locked, reconnect, download, always stop",
+      "owner": "Coding agent",
+      "deps": [
+        "0.1"
+      ],
+      "done_when": "A job runs on the T4 end to end and the session is released",
+      "gpu": "",
+      "status": "done",
+      "notes": "[2026-11-16] Deferred: Colab only needed for 1.7B work and T4 speed; 0.4's T4 half waits on it\n[2026-11-16] Done via Google Colab CLI 0.8.0 instead of a notebook. `colab run` failed 3 times (kernel stderr, 30 s silence limit, lost connection); scripts/colab_job.sh (new / exec / download / stop) worked."
+    },
+    {
+      "id": "0.3",
+      "type": "task",
+      "phase": 0,
+      "title": "Cache C4 calibration (128 × 2,048 tokens) and WikiText-2 validation and test splits",
+      "owner": "Coding agent",
+      "deps": [
+        "0.1"
+      ],
+      "done_when": "Cached files hashed in the manifest",
+      "gpu": "",
+      "status": "done",
+      "notes": "[2026-11-16] pruneagent data: C4 128×2048 (seed 0, Wanda procedure), WikiText-2 val 262,337 / test 299,078 tokens; rebuild byte-identical; manifest in git"
+    },
+    {
+      "id": "0.4",
+      "type": "task",
+      "phase": 0,
+      "title": "Dense Qwen3-0.6B-Base validation and test perplexity on Mac and T4",
+      "owner": "Coding agent",
+      "deps": [
+        "0.2",
+        "0.3"
+      ],
+      "done_when": "Numbers recorded",
+      "gpu": "Mac + T4",
+      "status": "done",
+      "notes": "Qwen3-0.6B-Base fp16. M4: val 13.2650, test 12.6601 (~2.2 s/window). T4: val 13.2654, test 12.6604 (~0.25 s/window, ~9x faster). Difference < 0.01%. Chat model for reference: val 22.19, test 20.96 (M4)."
+    },
+    {
+      "id": "G0",
+      "type": "gate",
+      "phase": 0,
+      "title": "Setup gate",
+      "owner": "Steph",
+      "deps": [
+        "0.4"
+      ],
+      "done_when": "All checks decided: go or fallback applied",
+      "gpu": "",
+      "status": "done",
+      "notes": "",
+      "checks": [
+        {
+          "label": "Dense 0.6B perplexity, Mac vs. T4",
+          "go_if": "Agree within 1%",
+          "fallback": "Fix the evaluation code before anything else",
+          "result": "go",
+          "observed": "M4 vs T4 differ by 0.003% (val) and 0.002% (test); T4 data hashes match the committed manifest"
+        }
+      ]
+    },
+    {
+      "id": "1.1",
+      "type": "task",
+      "phase": 1,
+      "title": "Adapt Wanda to Qwen3; run Wanda at 50% on 0.6B (Wanda-50% reference, a backup since v0.8)",
+      "owner": "Coding agent",
+      "deps": [
+        "G0"
+      ],
+      "done_when": "Wanda-50% reference recorded: validation and test perplexity, 7 multiple-choice question sets",
+      "gpu": "T4",
+      "status": "done",
+      "notes": "[2026-11-16] Our Wanda 50% (all 7 block linears, C4 128×2048, layer by layer), M4 fp16: sparsity 0.5000; val ppl 23.68, test 22.57 (dense 13.27 / 12.66). Bar: val ≤ 26.05, test ≤ 24.83. Cross-check vs llm-compressor 0.8.1 pending; multiple-choice accuracy pending.\n[2026-11-16] Cross-check passed: llm-compressor 0.8.1 WandaPruningModifier on T4 gives val 23.679 / test 22.564 vs ours 23.683 / 22.569 (+0.01% / +0.02%; limit 2%). Multiple-choice accuracy still to do.\n[2026-11-17] Multiple-choice accuracy command added (ded851f); full run of unpruned and Wanda-50% started on T4\n[2026-11-17] First T4 run: mean accuracy unpruned 51.72%, Wanda-50% 43.80% (bar ≥ 41.80%); result file lost to a download bug (fixed a1a8d55), rerunning\n[2026-11-17] Rerun matches first run exactly. Bar: perplexity ≤ 26.05 (validation), mean accuracy ≥ 41.80% (Wanda-50% 43.80%, unpruned 51.72%). results/mc/qwen3-0.6b-base__colab.json"
+    },
+    {
+      "id": "1.2",
+      "type": "task",
+      "phase": 1,
+      "title": "Adapt FLAP scoring and bias compensation to grouped-query attention",
+      "owner": "Coding agent",
+      "deps": [
+        "G0"
+      ],
+      "done_when": "FLAP at its own allocation matches the adapted reference",
+      "gpu": "T4",
+      "status": "done",
+      "notes": "[2026-11-17] FLAP module, CLI and 9 tests written; FLAP calibration (WikiText-2 train, 1024×128) added to the data cache; reference check running on the Mac\n[2026-11-17] Matches adapted reference: 0 of 224 groups and 9 of 86,016 neurons differ (half- vs full-precision means). FLAP 20%: validation ppl 19.60, test 18.84 (bar 26.05)"
+    },
+    {
+      "id": "1.3",
+      "type": "task",
+      "phase": 1,
+      "title": "Uniform Wanda-sp on Qwen3",
+      "owner": "Coding agent",
+      "deps": [
+        "1.2"
+      ],
+      "done_when": "Matches its reference at a uniform cut",
+      "gpu": "T4",
+      "status": "done",
+      "notes": "[2026-11-17] Agent started 09:45 on its own branch\n[2026-11-17] Merged. Matches reference exactly (0 of 224 groups, 0 of 86,016 neurons differ). Wanda-sp 20%: validation ppl 25.98, test 25.29; removes 17.0% of block weights (attention cut rounds down to 1 of 8 groups)"
+    },
+    {
+      "id": "1.4",
+      "type": "task",
+      "phase": 1,
+      "title": "Pruner from a per-layer plan (all four strategies) + loader",
+      "owner": "Coding agent",
+      "deps": [
+        "1.1",
+        "1.2"
+      ],
+      "done_when": "Save-and-reload gives identical perplexity",
+      "gpu": "T4",
+      "status": "done",
+      "notes": "[2026-11-17] Agent started 09:45 on its own branch\n[2026-11-17] Merged. Save-and-reload exact: validation ppl 16.720146 both (mixed plan: 3 MLP narrowings + 1 double, 3 groups removed, layer 23 dropped, Wanda on 3 layers; 5.2% of block weights removed). Wanda scores from the dense model, per ADR-002"
+    },
+    {
+      "id": "1.5",
+      "type": "task",
+      "phase": 1,
+      "title": "Device estimator from a plan: weight bytes, bytes per token, prompt FLOPs; estimated tokens/s for a device target",
+      "owner": "Coding agent",
+      "deps": [
+        "1.4"
+      ],
+      "done_when": "Weight bytes match file size within 1%",
+      "gpu": "",
+      "status": "done",
+      "notes": "[2026-11-17] Agent started 10:12 on its own branch\n[2026-11-17] Merged. Estimated size vs saved file: -0.003% (dense and mixed plan; the gap is the file header). Datasheet speed estimate, mixed plan vs dense: T4 266 vs 256 tokens/s, M4 100 vs 96. M4 preset set to 24 GB"
+    },
+    {
+      "id": "1.6",
+      "type": "task",
+      "phase": 1,
+      "title": "Speed meter on M4 (Mac GPU) and T4; fix speed settings (Q3); record each machine as a device target",
+      "owner": "Steph + agent",
+      "deps": [
+        "1.4"
+      ],
+      "done_when": "Repeat runs vary < 5% on each machine",
+      "gpu": "M4 + T4",
+      "status": "done",
+      "notes": "[2026-11-17] Agent started 10:12 on its own branch\n[2026-11-17] Mac done (device test 94.8 GB/s, 3.48 TFLOPs; repeat spread < 3%). First T4 run hung after a lost connection with no result; relaunched 13:30, about 20 min.\n[2026-11-17] Done. T4: device test 233 GB/s, 21.9 TFLOPs. Medians of the two invocations agree within 4.2% on T4 and 2% on M4; single runs on T4 spread 9-18% (noisy VM). T4 decode only ~23 tok/s vs M4 ~51 tok/s: small model on T4 is held back by per-token overhead, not memory speed."
+    },
+    {
+      "id": "1.7",
+      "type": "task",
+      "phase": 1,
+      "title": "Check the speed estimate against measured speed on M4 and T4, ~10 plans (A6, A8)",
+      "owner": "Coding agent",
+      "deps": [
+        "1.5",
+        "1.6"
+      ],
+      "done_when": "Rank correlation and % error recorded per machine",
+      "gpu": "M4 + T4",
+      "status": "done",
+      "notes": "[2026-11-17] Agent started on its own branch\n[2026-11-17] Done. Rank agreement M4 0.97 generating / 0.99 prompt; T4 0.72 / 0.80. Estimate too fast everywhere: M4 by 56-63% on average with measured device figures, T4 by 200-800%. On T4, speed of generating is set mostly by the number of layers left (~1.65 ms per layer per token), not by weight size. 21.5 min of T4."
+    },
+    {
+      "id": "1.8",
+      "type": "task",
+      "phase": 1,
+      "title": "Layer-local probes for all four strategies; compare with full evaluation (A1)",
+      "owner": "Coding agent",
+      "deps": [
+        "1.4"
+      ],
+      "done_when": "Rank correlation recorded",
+      "gpu": "T4",
+      "status": "done",
+      "notes": "[2026-11-17] Agent started 10:12 on its own branch\n[2026-11-17] Merged. Probe vs full perplexity, Spearman: all 112 pairs 0.80; drop_layer 0.64, wanda 0.38, attention group 0.24, narrow_mlp -0.21. Good for choosing between strategies, weak within a strategy. Decision for G1"
+    },
+    {
+      "id": "1.9",
+      "type": "task",
+      "phase": 1,
+      "title": "FLAP and uniform Wanda-sp pruned to the largest ratio that keeps Wanda-50% quality (A7)",
+      "owner": "Coding agent",
+      "deps": [
+        "1.1",
+        "1.2",
+        "1.3"
+      ],
+      "done_when": "Savings recorded at that ratio",
+      "gpu": "T4",
+      "status": "done",
+      "notes": "[2026-11-17] Agent started 10:12 on its own branch\n[2026-11-17] Two Colab runs failed on agent bugs (fixed). Wanda-sp at the bar: ratio 0.203, 17.2% of block weights, val ppl 25.89, mean acc 42.88%. FLAP held back by accuracy, not perplexity: 23.5% removed still 40.51% acc (< 41.80). Third run launched ~11:50, about 75 min\n[2026-11-17] Done (run 3, T4). FLAP ratio 0.2044: 15.2% of weight memory removed, val ppl 19.98, acc 41.89% (limited by accuracy, clears by 0.09 pt). Wanda-sp ratio 0.2031: 12.7% removed, val ppl 25.89 (limited by perplexity), acc 42.88%. A7 holds (15.2% > 5%)."
+    },
+    {
+      "id": "1.10",
+      "type": "task",
+      "phase": 1,
+      "title": "Wanda at 50% on Qwen3-1.7B, recorded as the Wanda-50% reference (a backup since v0.8)",
+      "owner": "Coding agent",
+      "deps": [
+        "1.1"
+      ],
+      "done_when": "Wanda-50% reference recorded for 1.7B",
+      "gpu": "A100",
+      "status": "done",
+      "notes": "[2026-11-17] Agent started 09:45 on its own branch; Colab A100\n[2026-11-17] Merged. Ran on L4 (no A100 free), 28 min. 1.7B unpruned val ppl 9.87, mean acc 59.20%; Wanda-50% val 15.38, test 14.53, mean acc 49.18%. Bar: val ppl <= 16.92, mean acc >= 47.18%"
+    },
+    {
+      "id": "1.11",
+      "type": "task",
+      "phase": 1,
+      "title": "One agent round wired by hand: table → LLM → 3 candidates → evaluate",
+      "owner": "Steph + agent",
+      "deps": [
+        "1.5",
+        "1.8"
+      ],
+      "done_when": "Valid JSON; candidates evaluate",
+      "gpu": "T4",
+      "status": "done",
+      "notes": "[2026-11-17] Backend: Codex CLI (ChatGPT login), checked working\n[2026-11-17] Done. Codex proposed 3 plans at a 10% memory limit; all valid and within ~1 MB of the limit. Best: 15.72 perplexity (32 windows) vs Baseline: FLAP 15.40 (+2%); others 18.61 and 19.22. Codex follows the quick-test table too literally for dropping layers and ignores it for narrowing layer 1. ~42.5k tokens for 2 calls."
+    },
+    {
+      "id": "1.12",
+      "type": "task",
+      "phase": 1,
+      "title": "Gate subset: 32-window subset vs. full validation split on ~10 plans (A9)",
+      "owner": "Coding agent",
+      "deps": [
+        "1.4"
+      ],
+      "done_when": "Rank correlation recorded",
+      "gpu": "M4",
+      "status": "done",
+      "notes": "[2026-11-17] Agent started 10:12 on its own branch\n[2026-11-17] Merged. 32-window subset ranks 14 plans exactly like all 128 windows (Spearman and Kendall 1.000); no accept/reject decision changes at the bar. Subset reads 1-3% lower, cancelled by comparing with Wanda-50% on the same windows (23.36)"
+    },
+    {
+      "id": "G1",
+      "type": "gate",
+      "phase": 1,
+      "title": "Feasibility gate",
+      "owner": "Steph",
+      "deps": [
+        "1.1",
+        "1.2",
+        "1.3",
+        "1.4",
+        "1.5",
+        "1.6",
+        "1.7",
+        "1.8",
+        "1.9",
+        "1.10",
+        "1.11",
+        "1.12"
+      ],
+      "done_when": "All checks decided: go or fallback applied",
+      "gpu": "",
+      "status": "done",
+      "notes": "[2026-11-17] Steph decided the checks (see results). Codex CLI chosen for task 1.11; test call works (~19.5k tokens per call, mostly Codex's own context).\n[2026-11-17] Architecture v0.7: memory limit required; Baseline: Wanda-50% with no allowance for now; FLAP and Wanda-sp compared at the same memory limit\n[2026-11-17] Architecture v0.8: Baseline: FLAP (FLAP cut to the same memory limit) is the primary comparison; Wanda-50% and uniform Wanda-sp are optional backups; ShortGPT comparison dropped\n[2026-11-17] Gate closed: all checks decided; 1.11 done.",
+      "checks": [
+        {
+          "label": "References reproduce (1.1–1.3)",
+          "go_if": "Within 2% of reference perplexity",
+          "fallback": "Reimplement fluctuation metric and bias compensation (A4); at most half a day",
+          "result": "go",
+          "observed": "Wanda within 0.02% of llm-compressor; FLAP: 0 of 224 groups, 9 of 86,016 neurons differ; Wanda-sp: identical"
+        },
+        {
+          "label": "Save-and-reload (1.4)",
+          "go_if": "Identical perplexity",
+          "fallback": "Block phase 2 until fixed",
+          "result": "go",
+          "observed": "Identical: 16.720146 before and after reload"
+        },
+        {
+          "label": "Probes rank like full evaluation (A1)",
+          "go_if": "Rank correlation ≥ 0.7",
+          "fallback": "Probes as hints only; more full evaluations per round",
+          "result": "go (partial)",
+          "observed": "0.80 across all 112 layer-strategy pairs; within one strategy: drop layer 0.64, Wanda 0.38, attention group 0.24, narrow MLP -0.21; decided: use quick tests to pick the pruning method, measure each layer's real quality loss once before the search to pick layers"
+        },
+        {
+          "label": "Speed estimate ranks like measured speed on M4 and T4 (A6)",
+          "go_if": "Rank correlation ≥ 0.7 on both",
+          "fallback": "Measure tokens/s on the accepted plan every 5 rounds",
+          "result": "go",
+          "observed": "Rank agreement M4: 0.97 generating, 0.99 prompt; T4: 0.72 generating (just over 0.7; single T4 runs vary 11-25%), 0.80 prompt; decided: rank with the estimate, measure real speed every 5 rounds, add a per-layer cost to the estimate"
+        },
+        {
+          "label": "Speed estimate close enough for phone estimates (A8)",
+          "go_if": "Within ~25% of measured speed on both machines",
+          "fallback": "Report phone targets as memory fit only",
+          "result": "fallback",
+          "observed": "Not close: estimate too fast by ~56-63% on M4 and ~200-830% on T4 on average, even with measured device figures. A fitted per-token overhead gets M4 within 25% but not T4; decided: phone results report memory fit only"
+        },
+        {
+          "label": "Structured pruning saves memory near Wanda-50% quality (A7)",
+          "go_if": "FLAP saves ≥ 5% of weight memory within 10% of Wanda-50% perplexity and 2 points of its accuracy (the v0.6 allowance this check was set with)",
+          "fallback": "Continue; headline becomes how the agent mixes strategies",
+          "result": "go",
+          "observed": "FLAP at the bar removes 15.2% of weight memory (held back by accuracy, which it clears by only 0.09 points); uniform Wanda-sp removes 12.7%"
+        },
+        {
+          "label": "32-window subset ranks like the full split (A9)",
+          "go_if": "Rank correlation ≥ 0.9",
+          "fallback": "Gate on 64 windows",
+          "result": "go",
+          "observed": "1.000 on 14 plans (32 and 64 windows); no accept/reject decision changes"
+        },
+        {
+          "label": "The Wanda-50% reference is not trivial",
+          "go_if": "Wanda-50% validation perplexity > 1.3 × dense",
+          "fallback": "Weaker reference only if structured pruning matches it at > 30% saving; fix before phase 4",
+          "result": "go",
+          "observed": "Wanda-50% 23.68 vs unpruned 13.27 = 1.79x"
+        }
+      ]
+    },
+    {
+      "id": "2.1",
+      "type": "task",
+      "phase": 2,
+      "title": "State types per ARCHITECTURE.md §4.3 and §7",
+      "owner": "Coding agent",
+      "deps": [
+        "G1"
+      ],
+      "done_when": "Type-checked",
+      "gpu": "",
+      "status": "done",
+      "notes": "[2026-11-17] Agent started, no compute\n[2026-11-17] Done (schema.py, validator.py); round-1 plans pass and rebuild exactly."
+    },
+    {
+      "id": "2.2",
+      "type": "task",
+      "phase": 2,
+      "title": "Validator: structure, step-size and budget rules",
+      "owner": "Coding agent",
+      "deps": [
+        "2.1"
+      ],
+      "done_when": "Unit tests for every rule",
+      "gpu": "",
+      "status": "done",
+      "notes": "[2026-11-17] Agent started, no compute\n[2026-11-17] Done (schema.py, validator.py); round-1 plans pass and rebuild exactly."
+    },
+    {
+      "id": "2.3",
+      "type": "task",
+      "phase": 2,
+      "title": "Agent client, two backends behind one interface: Codex CLI and LLM API; shared cache and usage ledger",
+      "owner": "Coding agent",
+      "deps": [
+        "2.1"
+      ],
+      "done_when": "Same contract tests pass for a fake and both real backends; cached rerun makes no calls",
+      "gpu": "",
+      "status": "done",
+      "notes": "[2026-11-17] Agent started, no compute\n[2026-11-17] Done: one client, Codex default, API backup (fake-tested only), cache, usage log, 60-call cap."
+    },
+    {
+      "id": "2.4",
+      "type": "task",
+      "phase": 2,
+      "title": "LangGraph graph with all nodes and edges",
+      "owner": "Coding agent",
+      "deps": [
+        "2.2",
+        "2.3"
+      ],
+      "done_when": "Graph compiles; each edge tested with a fake LLM",
+      "gpu": "",
+      "status": "done",
+      "notes": "[2026-11-17] Agent started (fakes only, no compute)\n[2026-11-17] Done: graph.py, 14 fake-only tests. Placeholder prompt (2.9), in-memory checkpoints (2.7/2.8). Invalid replies count as rounds."
+    },
+    {
+      "id": "2.5",
+      "type": "task",
+      "phase": 2,
+      "title": "Candidate evaluation (≤ 3) on a 32-window subset, skipping unchanged early layers; candidates spread across Mac and Colab",
+      "owner": "Coding agent",
+      "deps": [
+        "2.4"
+      ],
+      "done_when": "Skipping unchanged early layers gives the same perplexity as running every layer; same results in parallel and sequential mode",
+      "gpu": "M4 + T4",
+      "status": "done",
+      "notes": "[2026-11-17] Agent started (2.12: up to 2 tiny Codex calls)\n[2026-11-17] Done: candidate_eval.py; reruns only from the first changed layer (matches full run within 1e-6); ~80% less time per round (estimated)."
+    },
+    {
+      "id": "2.6",
+      "type": "task",
+      "phase": 2,
+      "title": "Gate: 15% per-step limit, lowest perplexity wins",
+      "owner": "Coding agent",
+      "deps": [
+        "2.5"
+      ],
+      "done_when": "Gate unit tests",
+      "gpu": "",
+      "status": "done",
+      "notes": "[2026-11-17] Agent started (2.12: up to 2 tiny Codex calls)\n[2026-11-17] Done: gate keeps smallest perplexity rise per MB freed among candidates within 15%; zero-MB candidates can't win."
+    },
+    {
+      "id": "2.7",
+      "type": "task",
+      "phase": 2,
+      "title": "Rollback to any earlier accepted plan",
+      "owner": "Coding agent",
+      "deps": [
+        "2.4"
+      ],
+      "done_when": "Restores exact earlier perplexity",
+      "gpu": "T4",
+      "status": "done",
+      "notes": "[2026-11-17] Agent started, no compute\n[2026-11-17] Done: runstore.py; runs/<run-id>/ with SQLite checkpoints, plan JSON, decision log; rollback; runs/resume commands; kill-and-resume tests."
+    },
+    {
+      "id": "2.8",
+      "type": "task",
+      "phase": 2,
+      "title": "Checkpoints (SQLite + plan JSON) and decision log (JSONL)",
+      "owner": "Coding agent",
+      "deps": [
+        "2.4"
+      ],
+      "done_when": "Log schema test",
+      "gpu": "",
+      "status": "done",
+      "notes": "[2026-11-17] Agent started, no compute\n[2026-11-17] Done: runstore.py; runs/<run-id>/ with SQLite checkpoints, plan JSON, decision log; rollback; runs/resume commands; kill-and-resume tests."
+    },
+    {
+      "id": "2.9",
+      "type": "task",
+      "phase": 2,
+      "title": "Agent instructions v1: neutral strategy descriptions, objective stated",
+      "owner": "Steph",
+      "deps": [
+        "1.11"
+      ],
+      "done_when": "Reviewed against the ADR-007 neutrality rule",
+      "gpu": "",
+      "status": "done",
+      "notes": "[2026-11-17] Drafting with Steph\n[2026-11-17] Done: instructions_v1.txt (Steph's template + 3 agreed edits), filled by code; preview in results/agent_round/v1_prompt_round1_preview.txt. Note: the measured-damage section currently comes from task 1.8's 128-window table; switch to the new C4 32-window damage table when it merges."
+    },
+    {
+      "id": "2.10",
+      "type": "task",
+      "phase": 2,
+      "title": "Pick the default backend (Codex or API) and pin its model; trim Codex's context with a dedicated profile",
+      "owner": "Steph",
+      "deps": [
+        "1.11"
+      ],
+      "done_when": "Pinned in config; tokens per call recorded",
+      "gpu": "",
+      "status": "done",
+      "notes": "[2026-11-17] Agent started, no compute\n[2026-11-17] Done: Codex pinned to gpt-5.6-terra, low effort; call overhead trimmed from 19.4k to 3.1k tokens. Sessions to be saved (not ephemeral) so 2.12 can read usage limits.\n[2026-11-17] Effort check (one answer per setting): high best (20.45 vs FLAP 18.84; low 21.95, medium 21.52). Steph chose high as default. Repeats and trimmed-vs-untrimmed to be settled in 3.1."
+    },
+    {
+      "id": "2.11",
+      "type": "task",
+      "phase": 2,
+      "title": "Device target: feasibility check with early warning, stop at target, final warning with closest plan and gap",
+      "owner": "Coding agent",
+      "deps": [
+        "2.4",
+        "1.5"
+      ],
+      "done_when": "Unit tests with an impossible, an already-met and a reachable target",
+      "gpu": "",
+      "status": "done",
+      "notes": "[2026-11-17] Steph: memory limit applies to weights only (model file size); attention cache reported separately in the device report.\n[2026-11-17] Agent started, no compute\n[2026-11-17] Done: device.py; weights-only limit; cache reported separately at 2,048 tokens; per-layer cost M4 0.23 ms, T4 1.40 ms (fitted on the 10 speed-check plans, in-sample)."
+    },
+    {
+      "id": "2.12",
+      "type": "task",
+      "phase": 2,
+      "title": "Usage limits: pre-run estimate, live readings, pause at 90% or on limit; `runs` list and `resume <run-id>` (no id only when exactly one run is paused)",
+      "owner": "Coding agent",
+      "deps": [
+        "2.3",
+        "2.8"
+      ],
+      "done_when": "Tests with recorded limit readings: fits, warns, pauses, resumes without repeating a call",
+      "gpu": "",
+      "status": "done",
+      "notes": "Measured 2026-11-16: 5 calls ≈ 2% of the 5-hour window, < 1% weekly (Plus plan)\n[2026-11-17] Agent started (2.12: up to 2 tiny Codex calls)\n[2026-11-17] Done: readings from saved Codex sessions in ~/.codex-pruneagent (login linked to ~/.codex/auth.json); estimate before each run; pause at 90%; resume after reset. 2 real calls."
+    },
+    {
+      "id": "G2",
+      "type": "gate",
+      "phase": 2,
+      "title": "Midpoint gate",
+      "owner": "Steph",
+      "deps": [
+        "2.1",
+        "2.2",
+        "2.3",
+        "2.4",
+        "2.5",
+        "2.6",
+        "2.7",
+        "2.8",
+        "2.9",
+        "2.10",
+        "2.11",
+        "2.12"
+      ],
+      "done_when": "All checks decided: go or fallback applied",
+      "gpu": "",
+      "status": "done",
+      "notes": "[2026-11-17 night] Handoff: pending merges: task-2.9 (instructions v1, agent a1d5f97528d997286) and damage-table (agent ad96b203585bf61af, Mac GPU). After both: show Steph the rendered v1 prompt; midpoint run on 0.6B needs her go-ahead.\n[2026-11-17 night] Steph approved an overnight midpoint run: Qwen3-0.6B, 10% memory cut, vs Baseline: FLAP; Mac GPU only, ~40-60 Codex calls (auto-pause at 90%). Needs: merge task-2.9, damage-table, run-command; then start via scripts/mac_gpu.sh + caffeinate.\n[2026-11-18 ~00:00] run-command merged. Quick tests (probes) were made with old WikiText-calibrated scores: recompute queued on Mac GPU with C4 scores -> results/probes/qwen3-0.6b-base__mps__float16.json (run picks the mps file). Next: damage-table merge, dry run, then midpoint run.\n[2026-11-18 00:46] Midpoint run started: runs/20261118-0046-qwen3-0.6b-codex (10% cut, Codex high, Mac GPU). Damage table merged (summary in results/damage_table/summary.md); quick tests recomputed with C4 on the Mac.\n[2026-11-18 01:40] Midpoint run done in 13 rounds (all kept). Agent 1,071.4 MB: test ppl 15.55 vs Baseline: FLAP 17.90 (13% lower); unseen validation 16.46 vs 18.46. One run; accuracy not yet measured. results/midpoint/summary.md. Gate decision is Steph's.\n[2026-11-18 08:38] Accuracy check (7 question sets) running on the Mac GPU for the agent's model and Baseline: FLAP; no Codex, no Colab. Expected ~1-1.5 h, done ~09:40-10:10.\n[2026-11-18 09:52] Accuracy check done (74 min, Mac GPU): agent 46.3% mean vs Baseline: FLAP 44.6% (unpruned 51.7%, Colab). Agent ahead on 4 of 7 sets. Added to results/midpoint/summary.md.\n[2026-11-18 10:05] Accuracy reported per question set, no plain mean (sets range 277-10,042 questions): agent clearly ahead on arc_easy (+6.7) and boolq (+2.4), FLAP clearly ahead on none, 5 too close to call.\n[2026-11-18 10:16] Running the full check at a 30% memory cut (to exercise the undo step): agent run, then held-out perplexity, then accuracy, all on the Mac GPU. Expected ~2.5-3 h, done ~13:00-13:15.\n[2026-11-18 11:04] 30% run paused by Steph (moving the laptop) after 18 rounds, 48 min: 17 kept, 1 undone (round 5, a 4th layer drop at +16%). 955 MB of 834.5 MB limit reached so far. Resume: ~25 min of run, then held-out (~15 min) and accuracy (~75 min).\n[2026-11-18 12:23] 30% run finished: memory limit met, 3 rollbacks, 93 min running, 32 calls. Held-out check running, then accuracy; done ~13:40.\n[2026-11-18 15:10] 30% run results: test ppl agent 41.8 vs Baseline: FLAP 427 (unpruned 12.7). FLAP curve at 7 cuts: breaks down between 15% (25.9) and 20% (165); 10% and 30% reproduce exactly. Accuracy at 30%: both near guessing on most sets; agent clearly ahead on boolq, arc_easy, hellaswag; FLAP clearly ahead on none. All in results/midpoint/summary.md; chart results/flap_curve/test_ppl_by_cut.png. Gate decision is Steph's.\n[2026-11-18 17:20] Agent run at a 20% memory cut (FLAP's cliff) with the held-out check: Mac GPU, Codex ~25 calls. Expected ~75 min, done ~18:35. [2026-11-18 18:44] 20% run done: test perplexity agent 21.99 vs FLAP 165.19; 20 calls, 2 undone steps; added to chart and results/midpoint/summary.md. [2026-11-19] Passed (Steph): all four conditions met by the 30% run; midpoint report delivered.",
+      "checks": [
+        {
+          "label": "End-to-end run on 0.6B",
+          "go_if": "≥ 1 ACCEPT and ≥ 1 ROLLBACK, under 2 h and 60 agent calls",
+          "fallback": "One candidate per round (descoping step 3); retry the next morning",
+          "result": "pending",
+          "observed": "10% run: 13 ACCEPT, 0 ROLLBACK (24 min, 13 calls). 30% run (20261118-1016): 32 rounds, 3 ROLLBACK (rounds 5, 27, 28), 2 INVALID (rounds 30-31, repeated plans), limit met at 833.5 MB; 93 min running time (paused once, 11:04-11:33), 32 agent calls, ~397k tokens. All four conditions met."
+        }
+      ]
+    },
+    {
+      "id": "3.1",
+      "type": "task",
+      "phase": 3,
+      "title": "Tuning runs on 0.6B (~8–10, queued overnight; Mac and Colab in parallel); compare with Baseline: FLAP at the same memory limit",
+      "owner": "Steph",
+      "deps": [
+        "G2"
+      ],
+      "done_when": "Each run logged with instruction version",
+      "gpu": "T4",
+      "status": "done",
+      "notes": "[2026-11-17] Include repeats per setting: reasoning effort, and trimmed vs untrimmed Codex setup (old untrimmed low answer scored 19.69 vs trimmed high 20.45).\n[2026-11-17] Method agreed: prompt optimizer (docs/prompt_optimizer_plan.md) with 4 changes: current system, confirm edits on held-out windows, 2-3 repeats per version, Steph approves each edit. Build after G2. [2026-11-19 11:40] Tuning rounds 1-2 run by the coding agent (Steph delegated). 20% cut, 2 runs per version, scored on unseen validation only (scripts/tuning_check.py). Run A (v1 repeat) 11:12, then v2 x2 (~12:30-15:00), then v3 x2 (~15:00-17:30). Diagnoses in docs/tuning/. [2026-11-19 12:16] Run A (v1 repeat) replayed yesterday's v1 run from the shared answer cache (same 23.22, no Codex use), so it says nothing about variance. Added --fresh-answers (per-run cache); v2-b, a fresh v1 repeat (v1-c) and the v3 runs use it. New finish ~18:30. [2026-11-19 13:40] Paused by Steph after v2-b (she is moving). v2-a done: 22.98 on unseen text vs v1 23.22, 28 rounds, no rollbacks. v2-b running (~15:00). Still to do on resume: v1-c fresh repeat, then v3 x2. [2026-11-19 15:34] v2-b done: 25.20 on unseen text (reached the limit at round 39 of 40; undid rounds 10-29 at round 30). v2 runs: 22.98 and 25.20, so run-to-run spread is ~2 points, larger than the v1-v2 gap. Paused. On resume: v1-c first, then decide v3. [2026-11-19 15:50] Steph approved: round 2 is best of 2 runs instead of rewording (docs/tuning/round2-best-of.md, `pruneagent best-of`). v2 pair: best of 2 = 22.98 vs 24.09 single-run average. Waiting on Steph to resume: v1-c (~1 h 15 min-2 h incl. check), then the v1 pair pick. [2026-11-19 16:30] Done (Steph): minor prompt changes don't reliably improve results; the same instructions vary ~2 points run to run, more than the v1-v2 gap. Finding: docs/tuning/finding.md. Keeping v1. v1-c (running, ~17:15-17:30) adds the v1 spread to the finding. [2026-11-19 16:35] Best of 2 dropped (Steph); code and note removed. [2026-11-19 17:25] v1-c paused at round 22 (1,011 MB of 954, Steph moving). Resume: `pruneagent resume 20261119-tune-v1-c` via scripts/mac_gpu.sh, then scripts/tuning_check.py runs/20261119-tune-v1-c (~15-30 min + 3 min). [2026-11-19 18:05] v1-c done: 23.23 on unseen text (27 rounds, different cuts from the 11-18 v1 run's 23.22). Finding updated. Mac free for 3.7."
+    },
+    {
+      "id": "3.2",
+      "type": "task",
+      "phase": 3,
+      "title": "Neutrality check on every instruction change",
+      "owner": "Steph",
+      "deps": [
+        "2.9"
+      ],
+      "done_when": "Diff reviewed",
+      "gpu": "",
+      "status": "done",
+      "notes": [
+        "[2026-11-17] Neutrality enforced by the optimizer's constraints plus Steph's approval of each edit.",
+        "[2026-11-22 10:52] Closed: instructions frozen (method final, 2026-11-21); every instruction change was reviewed and approved by Steph."
+      ]
+    },
+    {
+      "id": "3.3",
+      "type": "task",
+      "phase": 3,
+      "title": "Kill-and-resume test",
+      "owner": "Coding agent",
+      "deps": [
+        "2.8"
+      ],
+      "done_when": "Resumed run matches an uninterrupted run",
+      "gpu": "T4",
+      "status": "done",
+      "notes": "\n[2026-11-18 12:50] Done. tests/test_kill_resume.py (tiny model, CPU, deterministic fake agent): killed during an agent call, and killed while measuring candidates, both resume to exactly the same rounds, perplexities, memory and final plan as an uninterrupted run; the second makes no extra agent call. A guard test confirms the comparison tells different runs apart. Real-world case: the 30% run (20261118-1016) was paused at round 18 and resumed to finish. Also fixed two usage-limit tests that expired at 06:32 UTC today (clock now pinned). Full suite: 383 passed."
+    },
+    {
+      "id": "3.5",
+      "type": "task",
+      "phase": 3,
+      "title": "Report writer: quality, memory, speed, strategy counts, rationale log",
+      "owner": "Coding agent",
+      "deps": [
+        "2.8"
+      ],
+      "done_when": "Report builds from a tuning run",
+      "gpu": "",
+      "status": "done",
+      "notes": " [2026-11-19] `pruneagent report <run-id>` writes runs/<id>/report/: report.md (plain words), path/layers/rounds charts, report.json. Built for the 10/20/30% runs; a tuning run will build the same way."
+    },
+    {
+      "id": "3.6",
+      "type": "task",
+      "phase": 3,
+      "title": "Web application on top of the tools (ADR-008): FastAPI server + job runner, React interface; also the demo (Q2)",
+      "owner": "Coding agent",
+      "deps": [
+        "G2"
+      ],
+      "done_when": "From the browser a user can start a run with the same settings as the command line (same command), watch it, pause and continue it, and download the smaller model; API and interface tests pass",
+      "gpu": "M4",
+      "status": "done",
+      "notes": [
+        "[2026-11-19] Replaces the demo notebook. Architecture v0.9 approved by Steph (React + FastAPI). ~2 days of build; no Codex or GPU needed except the final live-run check.",
+        "[2026-11-19 10:10] Built: FastAPI server + job runner, React app (home, run replay with model map and 'every idea tested' chart, comparison, new run). Tested against the 3 finished runs. Live run left for Steph to trigger.",
+        "[2026-11-19 21:55] Steph: the app wasn't designed as a whole. Draft design for review: docs/APP_DESIGN.md (users, main path, pages, runtime, look and wording, gap list). Feature work waits for it. First browser-started run: 1.7B at 10%, 21:33.",
+        "[2026-11-19 22:40] First browser-started run finished: 20261119-2133-qwen3-1.7b-codex, 1.7B at 10% smaller, 43 min, 7 rounds all kept; sample-text error 9.78 -> 10.84 (11% worse) vs FLAP 11.23 (15% worse) at the same size. Final check not run yet. Left for done: pause and continue from the browser. App design reviewed with Steph: docs/APP_DESIGN.md (two user stories; background workflow service).",
+        "[2026-11-20 09:40] Pre-phase-4 app check: 419 + 4 tests pass; every page rendered. Fixed: Compare now shows quiz scores and keeps FLAP's 0.6B curve to 0.6B runs; run page no longer goes blank without WebGL (flat map); time estimates include the checks (55-75 min per GB, was a fixed 20 min); 'Past runs' wording. Left: Steph's browser test of start, pause, continue.",
+        "[2026-11-22 10:52] Criteria changed (Steph): the app is the user flow, not matching results (AI runs are not deterministic; settings are the same by construction). Met: same command (tests/test_web.py:61), pause/cancel/continue (:80), download (:198); real runs started, queued and watched from the browser. 434 + 5 tests pass."
+      ]
+    },
+    {
+      "id": "3.7",
+      "type": "task",
+      "phase": 3,
+      "title": "1.7B evidence and dry run: C4 scores, quick tests, measured damage table, then a round-1 dry run (no Codex call)",
+      "owner": "Coding agent",
+      "deps": [
+        "G2"
+      ],
+      "done_when": "Scores, quick tests and damage table saved for Qwen3-1.7B-Base; dry run renders round 1",
+      "gpu": "M4",
+      "status": "done",
+      "notes": [
+        "[2026-11-18 08:45] Added: the agent's evidence is per model and none exists for 1.7B. ~6 h Mac GPU (damage table ~5-6 h), no Codex, no Colab. Run after the midpoint report, e.g. overnight.",
+        "[2026-11-19] Steph: run tonight (Mac GPU ~6 h, no Codex). The web app blocks 1.7B runs until it is done.",
+        "[2026-11-19 18:11] Started on the Mac: scores + quick tests (~20-40 min), damage table (~5-6 h, 32 windows like 0.6B), then round-1 dry run. Expected done ~00:00-01:30. Each step resumes from its own file if interrupted.",
+        "[2026-11-19 21:06] Done in 2 h 55 min (damage table 161 min, not the 5-6 h estimated). Scores (checkpoints/, not in git), quick tests and damage table saved for Qwen3-1.7B-Base; round-1 dry run renders (results/damage_table/qwen3-1.7b-base__mps__float16__dry_run.txt). Unpruned 1.7B: 9.78 on the damage-table text. Quick tests vs measured (rank agreement): remove layer 0.61, attention 0.25, slim -0.31, so as on 0.6B the table, not the quick tests, picks layers.",
+        "[2026-11-20 08:55] Quiz check (18,904 questions, question-weighted) on all four finished runs: agent ahead of FLAP every time. 1.7B 10%: 54.3% vs 51.9%; 0.6B 10/20/30%: 45.2/40.6/36.8% vs 43.8/34.6/31.2%. docs/quiz/finding.md"
+      ]
+    },
+    {
+      "id": "3.8",
+      "type": "task",
+      "phase": 3,
+      "title": "Bring your own model (FR17): name a Hugging Face model or local folder; layout and memory check; in-app \"Prepare this model\" job (scores, quick tests, damage table) with time estimate, progress, pause/resume; tested on one model outside Qwen3",
+      "owner": "Coding agent",
+      "deps": [
+        "3.6",
+        "3.7"
+      ],
+      "done_when": "A user can name a model and get a plain yes or refusal (including sign-in for gated models), start its setup with a time estimate, watch progress, pause and continue; setup follows the same rules as built-in models; tests pass",
+      "gpu": "M4",
+      "status": "done",
+      "notes": [
+        "[2026-11-19 21:20] Added to scope by Steph: needed for a user-friendly app. Code assumes the Qwen3/Llama layout; only Qwen3 tried so far. Mac time: preparing a ~1-2B model takes ~1-3 h (1.7B took 2 h 55 min).",
+        "[2026-11-19 21:26] Built and merged: `pruneagent check-model` / `prepare`, Your models page (check, prepare with progress and time left, pause/continue), added models in the pickers. Supported: Qwen3, Qwen2, Llama, Mistral (tiny-model tests: prune, generate, reload, exact size); Gemma, Phi and expert models refused in plain words. Local folders later. Left for done: prepare one model outside Qwen3 for real (SmolLM2-360M, Llama kind: ~1 h 45 min-2 h 45 min Mac GPU, no Codex), then a run on it from the browser (Steph triggers).",
+        "[2026-11-22 10:52] Criteria changed (Steph): setup is triggered by the user bringing a model, not run in advance. Met: check and setup API (tests/test_web.py:174), progress (:156), setup on the C4 gate passages like built-in models (cli prepare); real check of gated meta-llama/Llama-3.2-1B passed on this Mac."
+      ]
+    },
+    {
+      "id": "3.9",
+      "type": "task",
+      "phase": 3,
+      "title": "Start-run confirmation as a designed dialog (replaces the browser pop-up): model, target size, time, usage limits, lid-open reminder; offers the feasibility check first",
+      "owner": "Coding agent",
+      "deps": [
+        "3.6"
+      ],
+      "done_when": "Start run opens the dialog; Cancel, Escape and the backdrop close it; not-feasible sizes can't start",
+      "gpu": "—",
+      "status": "done",
+      "notes": [
+        "[2026-11-19 21:34] Requested by Steph: the start-run warning was the browser's plain pop-up.",
+        "[2026-11-19 21:45] Live (interface only; deployed during the 1.7B run without touching it)."
+      ]
+    },
+    {
+      "id": "3.10",
+      "type": "task",
+      "phase": 3,
+      "title": "Progress view for an active run: where it is, how far to the target, time left",
+      "owner": "Coding agent",
+      "deps": [
+        "3.6"
+      ],
+      "done_when": "A running run shows its progress at a glance, updated live",
+      "gpu": "—",
+      "status": "done",
+      "notes": [
+        "[2026-11-19 21:34] Requested by Steph; queued after 3.9.",
+        "[2026-11-19 21:55] On hold until docs/APP_DESIGN.md is reviewed.",
+        "[2026-11-19 22:40] After 3.11 and 3.12 (docs/APP_DESIGN.md §6).",
+        "[2026-11-20 00:25] Done: progress panel at the top of an active run (stages, size against target, quality so far, rounds, time left, pause/continue); tests started on their own show their stage and time left from their progress line."
+      ]
+    },
+    {
+      "id": "3.11",
+      "type": "task",
+      "phase": 3,
+      "title": "Tools and app as two products (docs/APP_DESIGN.md §4.1): the tools service (tools API + workflow runner, native, with the GPU) and the app (interface + forwarding server, in a container); releases; scripts/start.sh",
+      "owner": "Coding agent",
+      "deps": [
+        "3.6"
+      ],
+      "done_when": "Restarting or updating the web app during a run changes nothing in the run; a workflow continues after the service restarts; a new release doesn't change a running workflow",
+      "gpu": "—",
+      "status": "done",
+      "notes": [
+        "[2026-11-19 21:45] Raised by Steph: deploying should not depend on whether a run is going. Today the run re-reads instruction files every round and a restart marks running jobs 'Interrupted'.",
+        "[2026-11-19 21:55] On hold until docs/APP_DESIGN.md is reviewed.",
+        "[2026-11-19 22:05] Steph: long-running work must be a background workflow, separate from the app; deployment must not affect it. Design in docs/APP_DESIGN.md §4.1-4.3. On hold until the design is reviewed.",
+        "[2026-11-19 22:40] Design accepted; building it now (feature work resumes).",
+        "[2026-11-19 23:55] Built and live in main. Steph: proper software boundary between the user app and the command-line tools; containers for the app (a container can't use the Mac GPU, so the tools stay native). Checked end to end: browser → app → tools API → workflow runner → release b7b46…. macOS launch agents dropped (blocked by Documents privacy). Left: build and run the app container, once Docker is installed (not on this Mac yet); until then start.sh runs the app natively.",
+        "[2026-11-20 00:10] App container built and running (pruneagent-app, 244 MB, no PyTorch or data), reaching the native tools API at host.docker.internal:8124; scripts/start.sh does both. Restart/update safety checked by tests (re-attach, own exit codes, releases); the next live run confirms it in practice.",
+        "[2026-11-20 00:00] Confirmed live: start.sh deployed a new tools release and restarted the tools service during the 1.7B quiz check; the check kept the same process (94211) and its own release e8bea…."
+      ]
+    },
+    {
+      "id": "3.12",
+      "type": "task",
+      "phase": 3,
+      "title": "One project database for every record and result (ADR-010): runs/pruneagent.sqlite; files only for model weights and logs",
+      "owner": "Coding agent",
+      "deps": [
+        "3.11"
+      ],
+      "done_when": "The app, runs and checks read and write only the database; every /api answer is the same as before the move; old files archived",
+      "gpu": "—",
+      "status": "done",
+      "notes": [
+        "[2026-12-01 21:00] Steph: runs should be in a database as a design principle; ADR-010 schema accepted, move after the 10% run's checks.",
+        "[2026-12-01 22:15] Done and live (release 5d6a40e). Imported 13 runs, 72 checks and speed sittings, 284 AI calls, 23 jobs; every record reads back equal to its file; all 66 /api answers identical before the move, after the import and after archiving the old files to runs/archive-pre-010/. Committed results/ files stay as exports. New: pruneagent db import | export | backup | archive; daily backup by the tools service."
+      ]
+    },
+    {
+      "id": "3.12",
+      "type": "task",
+      "phase": 3,
+      "title": "App structure per docs/APP_DESIGN.md: two user stories (Models page for model setup; Prune a model: select your model → where it runs → the answer → start), size from the device with the check run on its own, Runs home, Activity page, shared parts, 'set up' wording",
+      "owner": "Coding agent",
+      "deps": [
+        "3.11"
+      ],
+      "done_when": "Both stories work end to end in the browser; no size slider or check button; interface tests pass",
+      "gpu": "—",
+      "status": "done",
+      "notes": [
+        "[2026-11-19 22:40] From the app design review.",
+        "[2026-11-20 00:25] Done: two stories (Models for setup, Prune a model for pruning), size from the device with the check run on its own, Runs home with work under way, Activity page, setup in two parts (load the model as its own step, then generate assets), one shared step bar. Not done: a full restyle of every part to §5.1 (each part already looks the same across pages)."
+      ]
+    },
+    {
+      "id": "3.13",
+      "type": "task",
+      "phase": 3,
+      "title": "Evaluate as a step of the pruning story: unseen-text test and question sets run on their own after the run, with progress, time in the estimate, and results against the original and FLAP",
+      "owner": "Coding agent",
+      "deps": [
+        "3.11"
+      ],
+      "done_when": "A run that meets its target gets heldout.json and accuracy.json with no click; the run page shows the evaluation's progress, then its results",
+      "gpu": "M4",
+      "status": "done",
+      "notes": [
+        "[2026-11-19 22:40] From the app design review (open question 1: recommended yes).",
+        "[2026-11-19 22:55] Steph: evaluate is part of the UI user flow. Workflow side done in 3.11 (pruning = run → unseen-text test → question sets); page and time estimate left.",
+        "[2026-11-20 00:00] Done. Pruning workflow runs run → unseen-text test → quiz questions with no click; run page has an Evaluation section: both tests, each waiting/running/done/not run (Run it), results against the original and FLAP, weighted quiz score then each set. Quizzes queued for the 1.7B run (05:15-06:00) and the 0.6B 20% run (06:30-07:30); measured pace ~2 h 40 min per model on 1.7B. Left for later: quiz time in the start estimate."
+      ]
+    },
+    {
+      "id": "3.14",
+      "type": "task",
+      "phase": 3,
+      "title": "Download the smaller model itself (saved model + plan, FR12) as the pruning workflow's last step",
+      "owner": "Coding agent",
+      "deps": [
+        "3.11"
+      ],
+      "done_when": "The run page offers the saved model; it reloads to the same quality",
+      "gpu": "—",
+      "status": "done",
+      "notes": [
+        "[2026-11-19 22:40] From the app design review.",
+        "[2026-11-20 00:45] Done: pruneagent save (rebuild from the last kept plan on the processor, strict reload, zip with plan and HOW_TO_USE.txt), pruning's last workflow step, download endpoint, app streams large files, run page Your model. Checked for real: 0.6B 10% run built and downloaded through the container (1.07 GB in 8 s)."
+      ]
+    },
+    {
+      "id": "3.15",
+      "type": "task",
+      "phase": 3,
+      "title": "Second search strategy, layer by layer (ADR-009): one pass, first layer to last, up to 3 cut plans per layer from a bank of cuts; switchable per run, same evaluation; compare with several layers per step on 0.6B at 20% smaller",
+      "owner": "Coding agent",
+      "deps": [
+        "3.1"
+      ],
+      "done_when": "A layer-by-layer 0.6B 20% run (started by Steph) is checked like the others and compared with the several-layers runs and FLAP",
+      "gpu": "M4",
+      "status": "done",
+      "notes": [
+        "[2026-11-20 10:45] Steph: the proposal's 'layer by layer' was never made a rule; candidates have changed several layers since v0.6. Keep that as one strategy and add layer-by-layer as a second, switchable, with identical evaluation.",
+        "[2026-11-20 10:45] Built: search.py, RunConfig.search, validator rule max_layers_per_candidate, {candidate_rule} in the instructions (several-layers prompt byte-identical, tested), --search on run, app start dialog choice, 'How it cuts' on runs, Compare line per strategy. Waiting for Steph's test run.",
+        "[2026-11-20 11:05] Rebuilt per Steph: a sweep, exactly one round per layer (28 for 0.6B and 1.7B); round k decides layer k; the AI proposes up to 3 cut plans for it from the bank (slim 1-7 steps, remove 1-7 attention units, remove the layer, or leave it); the shared gate keeps the best. Ends after the last layer or at the memory limit. Prompt shows 'This round' with the bank and an even share per layer; no rollback. Estimates: 28 rounds at past pace per round.",
+        "[2026-11-20 17:16] Steph started the run (0.6B, 20% smaller, one layer per step): 20261120-1716-qwen3-0.6b-codex. Round 1 left layer 0 as it is.",
+        "[2026-11-20 19:34] Done. Run 20261120-1716: quiz 40.2% (several layers per step 40.6%, FLAP 34.6%); unseen text 24.9 (23.2, FLAP 175.1); 28 AI calls vs 20. Steph: keep both. Finding: docs/strategy/finding.md. Follow-ups (built, deploy after 4.2 ends): a reason required when a layer is left as it is; the start popup recommends the strategy with fewer AI calls."
+      ]
+    },
+    {
+      "id": "G3",
+      "type": "gate",
+      "phase": 3,
+      "title": "Freeze gate",
+      "owner": "Steph",
+      "deps": [
+        "3.1",
+        "3.2",
+        "3.3",
+        "3.5",
+        "3.6"
+      ],
+      "done_when": "All checks decided: go or fallback applied",
+      "gpu": "",
+      "status": "done",
+      "notes": [
+        "[2026-11-17] Architecture v0.8: task 3.4 (ShortGPT cut to the same memory limit) dropped and removed from the board; FLAP is the one primary baseline",
+        "[2026-11-22 10:52] Closed: all checks decided (3.1, 3.2, 3.3, 3.5, 3.6 done); method frozen 2026-11-21 with the keep-or-undo check on C4 passages (ADR-004)."
+      ],
+      "checks": [
+        {
+          "label": "Instructions frozen at a tagged commit by end of D6",
+          "go_if": "Tag exists; no later changes",
+          "fallback": "Freeze anyway at end of D6; report results below FLAP as they are (S4)",
+          "result": "pending",
+          "observed": ""
+        }
+      ]
+    },
+    {
+      "id": "4.1",
+      "type": "task",
+      "phase": 4,
+      "title": "Baseline: FLAP cut to the 1.7B memory limits used (uniform Wanda-sp optional)",
+      "owner": "Coding agent",
+      "deps": [
+        "1.10",
+        "1.2"
+      ],
+      "done_when": "Plans saved; each fits its memory limit",
+      "gpu": "A100",
+      "status": "done",
+      "notes": [
+        "[2026-11-17] Architecture v0.8: was FLAP, uniform Wanda-sp and ShortGPT; now Baseline: FLAP at the memory limits of 4.2 and 4.3, with uniform Wanda-sp optional; ShortGPT dropped (task 3.4 removed)",
+        "[2026-11-22 10:52] Closed: FLAP is cut and scored automatically by every run's checks, at the agent's own size when a run ends over its limit (baselines.flap_target_bytes, 2026-11-21)."
+      ]
+    },
+    {
+      "id": "4.2",
+      "type": "task",
+      "phase": 4,
+      "title": "Production run on Qwen3-1.7B, frozen instructions, at a set memory limit",
+      "owner": "Coding agent",
+      "deps": [
+        "G3",
+        "1.10"
+      ],
+      "done_when": "Run complete; log and plan saved",
+      "gpu": "A100",
+      "status": "doing",
+      "notes": [
+        "[2026-11-20 19:22] Steph started it from the app: Qwen3-1.7B, 20% smaller, several layers per step (run 20261120-1922-qwen3-1.7b-codex, release aecf2b55b882, instructions v1). Queued behind the 0.6B run's quiz check; starts ~19:45. Instructions as of this release count as frozen for it.",
+        "[2026-11-21 08:35] Run 20261120-1922 finished 23:44 (14 rounds, all kept, 2,752.3 MB). Unseen text: agent 15.27, FLAP 29.51, unpruned 9.89. Accuracy (question-weighted): agent 45.0%, FLAP 45.5%: FLAP equal or ahead on 5 of 7 sets, winogrande 53.6 vs 58.7. First result where the agent does not lead on accuracy.",
+        "[2026-11-21 19:50] Run 20261121-1226 (Steph, one layer per step) ended 62 MB over the limit (2,815.3 MB vs 2,752.9 MB): every layer decided, last rounds refused by the 15% gate. FLAP re-scored at the agent's size (2,810.6 MB). Unseen text: agent 13.80, FLAP 24.00 (FLAP at the limit 29.51). Accuracy (question-weighted): agent 47.1%, FLAP 46.6% (FLAP at the limit 45.5%); agent ahead on hellaswag, boolq, winogrande, FLAP on the 4 smaller sets.",
+        "[2026-11-21 21:45] Unseen web text (96 C4 validation passages no method chose on): run 1226 agent 18.18 vs FLAP 20.61 (unpruned 13.38); run 1922 agent 19.64 vs FLAP 22.14. The WikiText gap (13.8 vs 24.0) was mostly home ground from the WikiText keep-or-undo check; the agent still leads on neutral text. Keep-or-undo check and damage table moved to C4 passages (ADR-004, 2026-11-21); damage tables rebuilding (jobs 18-19).",
+        "[2026-11-22 13:08] One layer per step no longer ends short: if the pass ends above the limit, the run continues with several layers per step until it fits (ADR-009 revised). Final run still to be started by Steph.",
+        "[2026-11-22 16:08] Steph started the final run from the app: Qwen3-1.7B, 20% smaller (limit 2,752.9 MB), several layers per step, keep-or-undo check on C4 passages, C4 damage table (run 20261122-1608-qwen3-1.7b-codex, job 20, release be76b83). Then the automatic checks, then the knowledge check (4.4).",
+        "[2026-11-22 21:45] Done. Run 20261122-1608 finished 18:12: memory limit met, 17 rounds (14 kept, 1 rollback), 2,750.7 MB. Unseen web text (96 C4 validation passages): agent 19.92, FLAP same size 22.14, unpruned 13.38. Wikipedia unseen: 15.40 vs 29.03. Accuracy (question-weighted, 18,904 questions): agent 45.2%, FLAP 45.5% (±0.35): about even; agent ahead on arc_easy and arc_challenge, FLAP on winogrande (54.2 vs 58.7) and boolq.",
+        "[2026-12-01] Steph: add a 10% cut on Qwen3-1.7B next to the 20% run (both reported; success criteria scored on 10%, 20% shown as the bigger cut). Same setup as run 20261122-1608: several layers per step, keep-or-undo check on C4 passages. Steph starts the run from the app; then the automatic checks, the knowledge check (MMLU) and 4.5 speed for 10%."
+      ]
+    },
+    {
+      "id": "4.3",
+      "type": "task",
+      "phase": 4,
+      "title": "Device-target run on 1.7B at a memory limit pruning cannot reach",
+      "owner": "Coding agent",
+      "deps": [
+        "G3",
+        "2.11"
+      ],
+      "done_when": "Ends with a warning and the gap (4.2 is the reachable run)",
+      "gpu": "A100",
+      "status": "done",
+      "notes": [
+        "[2026-11-22 13:08] Closed: not a run. A size the pruning rules cannot reach is caught before any AI call (device.py: the smallest model the rules allow is compared with the limit) and the app's Check button reports it; covered by tests (test_device, test_graph). A one-layer pass that ends short now continues with several layers per step (ADR-009, revised 2026-11-22)."
+      ]
+    },
+    {
+      "id": "4.4",
+      "type": "task",
+      "phase": 4,
+      "title": "Final evaluation: test perplexity, 7 multiple-choice question sets, MMLU",
+      "owner": "Coding agent",
+      "deps": [
+        "4.1",
+        "4.2",
+        "4.3"
+      ],
+      "done_when": "Scores recorded",
+      "gpu": "A100",
+      "status": "done",
+      "notes": [
+        "[2026-11-22 11:44] Steph: MMLU stays, for the final 1.7B run (4.2) only. Built: knowledge check (scripts/mmlu_check.py, 'Knowledge check' job; POST /api/runs/<id>/checks/mmlu): original, agent and FLAP at the same size, 57 subjects, no examples in the prompt, question-weighted overall and per group. Smoke test 0.6B original, 2 questions per subject: 51.8% (guessing 25%). Perplexity and the 7 sets already run after every run.",
+        "[2026-11-22 21:44] Knowledge check (MMLU) started for run 20261122-1608 (job 21): original, agent, FLAP at the same size.",
+        "[2026-11-23 09:27] Knowledge check (MMLU, 14,042 questions, zero-shot) finished 23:44 for run 20261122-1608: original 60.6%, agent 22.9%, FLAP same size 23.1% (±0.35); guessing is 25%. Both pruned models lose all measurable knowledge at 20% smaller without retraining; no difference between methods. Every group (humanities, social sciences, STEM, other) 21-24% for both.",
+        "[2026-12-01 11:08] Steph: original 1.7B quiz check on the Mac started (scripts/accuracy_check.py --with-original), so all three models in the 7-set comparison are measured on the same machine. The earlier original figure (57.9%) was from the Colab T4 on 17 Nov.",
+        "[2026-12-01 12:39] Original 1.7B on the Mac: 57.9% question-weighted (18,904 questions, 92 min); every set within 0.4 points of the 17 Nov T4 figures. Stored as 'unpruned' in the final run's accuracy.json, so the app's results show it."
+      ]
+    },
+    {
+      "id": "4.5",
+      "type": "task",
+      "phase": 4,
+      "title": "Memory and tokens/s for every method on M4 and T4",
+      "owner": "Coding agent",
+      "deps": [
+        "4.4"
+      ],
+      "done_when": "Measurement per method per machine",
+      "gpu": "M4 + T4",
+      "status": "doing",
+      "notes": "[2026-11-30] Started 2026-11-30: original model, agent and FLAP at the same size from the final run (20261122-1608), each measured twice (scripts/final_speed_session.sh). Colab T4 first; Mac M4 after Steph finishes recording the demo (a Mac measurement during recording would slow both). Final gate (G4) removed from the board at Steph's request.\n[2026-11-30] Mac M4 measurement started 23:04 at Steph's request (scripts/final_speed_session.sh m4 mps).\n[2026-11-30] Mac M4 done 23:09 (two runs each, medians agree within 1%). Peak memory: original 3,539 MB, agent 2,854 MB, FLAP same size 2,883 MB. Reading the prompt: 999 / 1,261 / 1,246 tokens/s. Writing: 25.1 / 30.4 / 29.2 tokens/s. Agent vs original: 19% less memory, 26% faster reading, 21% faster writing; vs FLAP about even (writing 4% faster). FLAP is the same model as in 4.4 (2,752.5 MB). T4 still running.\n[2026-11-30] T4 try 1 stopped at the data check (23:11): the VM also built the unused 1.7B Wanda-sp reference calibration, which is not in the manifest, and the check counted it as a mismatch. Check now compares only recorded entries; restarted 23:13.\n[2026-11-30] T4 done 23:24 (two runs each). Peak memory: original 3,535 MB, agent 2,849 MB, FLAP 2,867 MB. Reading the prompt (median of runs): 5,669 / 7,390 / 5,434 tokens/s. Writing: 23.2 / 26.0 / 22.5 tokens/s. T4 timings vary ~15% within a run (shared Colab machine), so only the agent's reading-speed lead is clearly beyond the noise. Likely why the agent is faster here and FLAP is not: the agent removed 3 whole layers; FLAP keeps all 28 and only narrows them, and at one request at a time the T4's speed depends more on layer count than on size.\n[2026-12-01] 2026-12-01 18:15: 10% run (20261201-1619): T4 speed running on Colab (session pa-t4-speed10, ~25 min, <1 unit). Mac speed after the Mac's checks and MMLU (~midnight).\n[2026-12-01] 2026-12-01 18:23: 10% run T4 done (writing tok/s: original 24.3, agent 25.8 (+6%), FLAP 23.1 (-5%); peak 3,535 / 3,185 / 3,211 MB). Mac speed after the Mac's checks and MMLU."
+    },
+    {
+      "id": "4.6",
+      "type": "task",
+      "phase": 4,
+      "title": "Score S1–S4; device reports for 4.3",
+      "owner": "Steph",
+      "deps": [
+        "4.4",
+        "4.5"
+      ],
+      "done_when": "Table in the report",
+      "gpu": "",
+      "status": "done",
+      "notes": "[2026-12-01] Scored: results/final/success_criteria.md, against S1–S4 as revised 2026-12-01 (ARCHITECTURE §1.3: perplexity also on unseen C4 web text, question-weighted accuracy, MMLU; P1 retired, since Wanda has been off the agent's menu since v0.8). S1 met; S2 partly met (better on both perplexities: Wikipedia 14.95 vs 28.31, web 19.92 vs 22.14; questions even, 45.2% vs 45.5%; faster than the original on Mac +21% and T4 +10%); S3 mostly met (2 h 3 min, 3 min over; usage and pick-up met); S4 applies. Device reports for 4.3: none, since 4.3 closed without a run."
+    },
+    {
+      "id": "4.7",
+      "type": "task",
+      "phase": 4,
+      "title": "Report, README with reproduction steps, demo",
+      "owner": "Steph + agent",
+      "deps": [
+        "4.6"
+      ],
+      "done_when": "Fresh clone reproduces the report from saved logs",
+      "gpu": "",
+      "status": "doing",
+      "notes": "[2026-12-01] 2026-12-01: Results page in the app (Results tab): quality vs FLAP and original, speed and memory on M4 and T4, how the agent cut, S1-S4. Reads results/final/experiment.json plus each run's files. Add the 10% run to experiment.json when it finishes."
+    },
+    {
+      "id": "4.8",
+      "type": "task",
+      "phase": 4,
+      "title": "Buffer (keep D9 free)",
+      "owner": "Steph",
+      "deps": [],
+      "done_when": "D9 unused or spent on slips",
+      "gpu": "",
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "5.1",
+      "type": "task",
+      "phase": 5,
+      "title": "Optional: one-time 8-/4-bit weight quantization of the final model; same checks on M4 and T4",
+      "owner": "Coding agent",
+      "deps": [],
+      "done_when": "Test perplexity, memory, tokens/s recorded",
+      "gpu": "M4 + T4",
+      "status": "todo",
+      "notes": ""
     }
-   ]
-  },
-  {
-   "id": "4.1",
-   "type": "task",
-   "phase": 4,
-   "title": "Baseline: FLAP cut to the 1.7B memory limits used (uniform Wanda-sp optional)",
-   "owner": "Coding agent",
-   "deps": [
-    "1.10",
-    "1.2"
-   ],
-   "done_when": "Plans saved; each fits its memory limit",
-   "gpu": "A100",
-   "status": "done",
-   "notes": [
-    "[2026-11-17] Architecture v0.8: was FLAP, uniform Wanda-sp and ShortGPT; now Baseline: FLAP at the memory limits of 4.2 and 4.3, with uniform Wanda-sp optional; ShortGPT dropped (task 3.4 removed)",
-    "[2026-11-22 10:52] Closed: FLAP is cut and scored automatically by every run's checks, at the agent's own size when a run ends over its limit (baselines.flap_target_bytes, 2026-11-21)."
-   ]
-  },
-  {
-   "id": "4.2",
-   "type": "task",
-   "phase": 4,
-   "title": "Production run on Qwen3-1.7B, frozen instructions, at a set memory limit",
-   "owner": "Coding agent",
-   "deps": [
-    "G3",
-    "1.10"
-   ],
-   "done_when": "Run complete; log and plan saved",
-   "gpu": "A100",
-   "status": "doing",
-   "notes": [
-    "[2026-11-20 19:22] Steph started it from the app: Qwen3-1.7B, 20% smaller, several layers per step (run 20261120-1922-qwen3-1.7b-codex, release aecf2b55b882, instructions v1). Queued behind the 0.6B run's quiz check; starts ~19:45. Instructions as of this release count as frozen for it.",
-    "[2026-11-21 08:35] Run 20261120-1922 finished 23:44 (14 rounds, all kept, 2,752.3 MB). Unseen text: agent 15.27, FLAP 29.51, unpruned 9.89. Accuracy (question-weighted): agent 45.0%, FLAP 45.5%: FLAP equal or ahead on 5 of 7 sets, winogrande 53.6 vs 58.7. First result where the agent does not lead on accuracy.",
-    "[2026-11-21 19:50] Run 20261121-1226 (Steph, one layer per step) ended 62 MB over the limit (2,815.3 MB vs 2,752.9 MB): every layer decided, last rounds refused by the 15% gate. FLAP re-scored at the agent's size (2,810.6 MB). Unseen text: agent 13.80, FLAP 24.00 (FLAP at the limit 29.51). Accuracy (question-weighted): agent 47.1%, FLAP 46.6% (FLAP at the limit 45.5%); agent ahead on hellaswag, boolq, winogrande, FLAP on the 4 smaller sets.",
-    "[2026-11-21 21:45] Unseen web text (96 C4 validation passages no method chose on): run 1226 agent 18.18 vs FLAP 20.61 (unpruned 13.38); run 1922 agent 19.64 vs FLAP 22.14. The WikiText gap (13.8 vs 24.0) was mostly home ground from the WikiText keep-or-undo check; the agent still leads on neutral text. Keep-or-undo check and damage table moved to C4 passages (ADR-004, 2026-11-21); damage tables rebuilding (jobs 18-19).",
-    "[2026-11-22 13:08] One layer per step no longer ends short: if the pass ends above the limit, the run continues with several layers per step until it fits (ADR-009 revised). Final run still to be started by Steph.",
-    "[2026-11-22 16:08] Steph started the final run from the app: Qwen3-1.7B, 20% smaller (limit 2,752.9 MB), several layers per step, keep-or-undo check on C4 passages, C4 damage table (run 20261122-1608-qwen3-1.7b-codex, job 20, release be76b83). Then the automatic checks, then the knowledge check (4.4).",
-    "[2026-11-22 21:45] Done. Run 20261122-1608 finished 18:12: memory limit met, 17 rounds (14 kept, 1 rollback), 2,750.7 MB. Unseen web text (96 C4 validation passages): agent 19.92, FLAP same size 22.14, unpruned 13.38. Wikipedia unseen: 15.40 vs 29.03. Accuracy (question-weighted, 18,904 questions): agent 45.2%, FLAP 45.5% (±0.35): about even; agent ahead on arc_easy and arc_challenge, FLAP on winogrande (54.2 vs 58.7) and boolq.",
-    "[2026-12-01] Steph: add a 10% cut on Qwen3-1.7B next to the 20% run (both reported; success criteria scored on 10%, 20% shown as the bigger cut). Same setup as run 20261122-1608: several layers per step, keep-or-undo check on C4 passages. Steph starts the run from the app; then the automatic checks, the knowledge check (MMLU) and 4.5 speed for 10%."
-   ]
-  },
-  {
-   "id": "4.3",
-   "type": "task",
-   "phase": 4,
-   "title": "Device-target run on 1.7B at a memory limit pruning cannot reach",
-   "owner": "Coding agent",
-   "deps": [
-    "G3",
-    "2.11"
-   ],
-   "done_when": "Ends with a warning and the gap (4.2 is the reachable run)",
-   "gpu": "A100",
-   "status": "done",
-   "notes": [
-    "[2026-11-22 13:08] Closed: not a run. A size the pruning rules cannot reach is caught before any AI call (device.py: the smallest model the rules allow is compared with the limit) and the app's Check button reports it; covered by tests (test_device, test_graph). A one-layer pass that ends short now continues with several layers per step (ADR-009, revised 2026-11-22)."
-   ]
-  },
-  {
-   "id": "4.4",
-   "type": "task",
-   "phase": 4,
-   "title": "Final evaluation: test perplexity, 7 multiple-choice question sets, MMLU",
-   "owner": "Coding agent",
-   "deps": [
-    "4.1",
-    "4.2",
-    "4.3"
-   ],
-   "done_when": "Scores recorded",
-   "gpu": "A100",
-   "status": "done",
-   "notes": [
-    "[2026-11-22 11:44] Steph: MMLU stays, for the final 1.7B run (4.2) only. Built: knowledge check (scripts/mmlu_check.py, 'Knowledge check' job; POST /api/runs/<id>/checks/mmlu): original, agent and FLAP at the same size, 57 subjects, no examples in the prompt, question-weighted overall and per group. Smoke test 0.6B original, 2 questions per subject: 51.8% (guessing 25%). Perplexity and the 7 sets already run after every run.",
-    "[2026-11-22 21:44] Knowledge check (MMLU) started for run 20261122-1608 (job 21): original, agent, FLAP at the same size.",
-    "[2026-11-23 09:27] Knowledge check (MMLU, 14,042 questions, zero-shot) finished 23:44 for run 20261122-1608: original 60.6%, agent 22.9%, FLAP same size 23.1% (±0.35); guessing is 25%. Both pruned models lose all measurable knowledge at 20% smaller without retraining; no difference between methods. Every group (humanities, social sciences, STEM, other) 21-24% for both.",
-    "[2026-12-01 11:08] Steph: original 1.7B quiz check on the Mac started (scripts/accuracy_check.py --with-original), so all three models in the 7-set comparison are measured on the same machine. The earlier original figure (57.9%) was from the Colab T4 on 17 Nov.",
-    "[2026-12-01 12:39] Original 1.7B on the Mac: 57.9% question-weighted (18,904 questions, 92 min); every set within 0.4 points of the 17 Nov T4 figures. Stored as 'unpruned' in the final run's accuracy.json, so the app's results show it."
-   ]
-  },
-  {
-   "id": "4.5",
-   "type": "task",
-   "phase": 4,
-   "title": "Memory and tokens/s for every method on M4 and T4",
-   "owner": "Coding agent",
-   "deps": [
-    "4.4"
-   ],
-   "done_when": "Measurement per method per machine",
-   "gpu": "M4 + T4",
-   "status": "doing",
-   "notes": "[2026-11-30] Started 2026-11-30: original model, agent and FLAP at the same size from the final run (20261122-1608), each measured twice (scripts/final_speed_session.sh). Colab T4 first; Mac M4 after Steph finishes recording the demo (a Mac measurement during recording would slow both). Final gate (G4) removed from the board at Steph's request.\n[2026-11-30] Mac M4 measurement started 23:04 at Steph's request (scripts/final_speed_session.sh m4 mps).\n[2026-11-30] Mac M4 done 23:09 (two runs each, medians agree within 1%). Peak memory: original 3,539 MB, agent 2,854 MB, FLAP same size 2,883 MB. Reading the prompt: 999 / 1,261 / 1,246 tokens/s. Writing: 25.1 / 30.4 / 29.2 tokens/s. Agent vs original: 19% less memory, 26% faster reading, 21% faster writing; vs FLAP about even (writing 4% faster). FLAP is the same model as in 4.4 (2,752.5 MB). T4 still running.\n[2026-11-30] T4 try 1 stopped at the data check (23:11): the VM also built the unused 1.7B Wanda-sp reference calibration, which is not in the manifest, and the check counted it as a mismatch. Check now compares only recorded entries; restarted 23:13.\n[2026-11-30] T4 done 23:24 (two runs each). Peak memory: original 3,535 MB, agent 2,849 MB, FLAP 2,867 MB. Reading the prompt (median of runs): 5,669 / 7,390 / 5,434 tokens/s. Writing: 23.2 / 26.0 / 22.5 tokens/s. T4 timings vary ~15% within a run (shared Colab machine), so only the agent's reading-speed lead is clearly beyond the noise. Likely why the agent is faster here and FLAP is not: the agent removed 3 whole layers; FLAP keeps all 28 and only narrows them, and at one request at a time the T4's speed depends more on layer count than on size.\n[2026-12-01] 2026-12-01 18:15: 10% run (20261201-1619): T4 speed running on Colab (session pa-t4-speed10, ~25 min, <1 unit). Mac speed after the Mac's checks and MMLU (~midnight).\n[2026-12-01] 2026-12-01 18:23: 10% run T4 done (writing tok/s: original 24.3, agent 25.8 (+6%), FLAP 23.1 (-5%); peak 3,535 / 3,185 / 3,211 MB). Mac speed after the Mac's checks and MMLU."
-  },
-  {
-   "id": "4.6",
-   "type": "task",
-   "phase": 4,
-   "title": "Score S1–S4; device reports for 4.3",
-   "owner": "Steph",
-   "deps": [
-    "4.4",
-    "4.5"
-   ],
-   "done_when": "Table in the report",
-   "gpu": "",
-   "status": "done",
-   "notes": "[2026-12-01] Scored: results/final/success_criteria.md, against S1–S4 as revised 2026-12-01 (ARCHITECTURE §1.3: perplexity also on unseen C4 web text, question-weighted accuracy, MMLU; P1 retired, since Wanda has been off the agent's menu since v0.8). S1 met; S2 partly met (better on both perplexities: Wikipedia 14.95 vs 28.31, web 19.92 vs 22.14; questions even, 45.2% vs 45.5%; faster than the original on Mac +21% and T4 +10%); S3 mostly met (2 h 3 min, 3 min over; usage and pick-up met); S4 applies. Device reports for 4.3: none, since 4.3 closed without a run."
-  },
-  {
-   "id": "4.7",
-   "type": "task",
-   "phase": 4,
-   "title": "Report, README with reproduction steps, demo",
-   "owner": "Steph + agent",
-   "deps": [
-    "4.6"
-   ],
-   "done_when": "Fresh clone reproduces the report from saved logs",
-   "gpu": "",
-   "status": "doing",
-   "notes": "[2026-12-01] 2026-12-01: Results page in the app (Results tab): quality vs FLAP and original, speed and memory on M4 and T4, how the agent cut, S1-S4. Reads results/final/experiment.json plus each run's files. Add the 10% run to experiment.json when it finishes."
-  },
-  {
-   "id": "4.8",
-   "type": "task",
-   "phase": 4,
-   "title": "Buffer (keep D9 free)",
-   "owner": "Steph",
-   "deps": [],
-   "done_when": "D9 unused or spent on slips",
-   "gpu": "",
-   "status": "todo",
-   "notes": ""
-  },
-  {
-   "id": "5.1",
-   "type": "task",
-   "phase": 5,
-   "title": "Optional: one-time 8-/4-bit weight quantization of the final model; same checks on M4 and T4",
-   "owner": "Coding agent",
-   "deps": [],
-   "done_when": "Test perplexity, memory, tokens/s recorded",
-   "gpu": "M4 + T4",
-   "status": "todo",
-   "notes": ""
-  }
- ]
+  ]
 }
