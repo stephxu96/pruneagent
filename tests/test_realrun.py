@@ -12,6 +12,7 @@ from typer.testing import CliRunner
 
 from pruneagent import agent_client as AC
 from pruneagent import data as d
+from pruneagent import inputs
 from pruneagent import realrun as RR
 from pruneagent import runstore as R
 from pruneagent.cli import app
@@ -41,7 +42,7 @@ def make_probes(path):
     table = {str(i): {"layer": i, "block_influence": 0.1 * (i + 1), "candidates": [
         {"strategy": s, "steps": 1, "setting": None, "local_error": 0.01 * (i + 1)}
         for s in ("narrow_mlp", "remove_attention_group", "drop_layer", "wanda_sparsity")]} for i in range(N_LAYERS)}
-    path.write_text(json.dumps({"table": table, "ground_truth": {"dense": {"ppl": 99.0}}}))
+    inputs.save("probes", path, {"table": table, "ground_truth": {"dense": {"ppl": 99.0}}})
     return path
 
 
@@ -182,7 +183,7 @@ def test_sensitivity_uses_quick_tests_and_the_measured_table_when_present(tmp_pa
     assert all(not r.measured_ppl for r in table.rows.values()) and "no measured" in notes[0]
 
     damage = tmp_path / "damage.json"
-    damage.write_text(json.dumps({"dense": {"ppl": 10.0}, "windows": 32, "entries": {
+    inputs.save("damage", damage, ({"dense": {"ppl": 10.0}, "windows": 32, "entries": {
         "0/narrow_mlp": {"layer": 0, "strategy": "narrow_mlp", "ppl": 10.5}}}))
     notes.clear()
     table = RR.load_sensitivity(probes, damage, notes.append)
@@ -226,8 +227,8 @@ def test_new_runs_check_on_c4_passages_and_earlier_runs_read_as_they_ran(tmp_pat
     assert RunConfig.model_validate(saved).gate_text == "wikitext2"
 
     wrong = tmp_path / "damage.json"
-    wrong.write_text(json.dumps({"data": d.wikitext_name("validation", "m/tiny")}))
+    inputs.save("damage", wrong, {"data": d.wikitext_name("validation", "m/tiny")})
     with pytest.raises(RR.SetupError, match="set the model up again"):
         RR._check_damage_text(run_cfg, wrong)
-    wrong.write_text(json.dumps({"data": d.c4_validation_name("m/tiny")}))
+    inputs.save("damage", wrong, {"data": d.c4_validation_name("m/tiny")})
     RR._check_damage_text(run_cfg, wrong)  # measured on the gate's own passages: fine

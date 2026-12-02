@@ -1,23 +1,17 @@
-"""Run storage (tasks 2.7 and 2.8): checkpoints, accepted plans for rollback, and the decision log, on disk.
+"""Run storage (tasks 2.7 and 2.8, ADR-010): checkpoints, accepted plans for rollback, and the decision log.
 
-One directory per run, under `runs/` on the local drive or Google Drive:
-
-    runs/<run-id>/
-        run.sqlite          run status, one checkpoint per round, the accepted-plan history
-        plans/accepted-000.json, accepted-001.json, ...
-                            each accepted plan as plan JSON (no weights: a plan rebuilds from the cached scores,
-                            ADR-002); index 0 is the unpruned model
-        decisions.jsonl     the decision log: one `StepRecord` per line, appended and flushed every round
+Everything is in the project database (`db.py`, `runs/pruneagent.sqlite`): the `run` row (status, settings,
+where the inputs came from, what the current round is doing), one `round` row per decision-log record (with its
+`candidate` and `cut` rows for questions across runs), the accepted-plan history in `kept_plan` (plans only, no
+weights: a plan rebuilds from the cached scores, ADR-002; index 0 is the original model) and one `checkpoint` per
+round. The run's folder `runs/<run-id>/` holds only large files (the saved model, logs).
 
 The run id is readable, e.g. `20261116-1432-qwen3-0.6b-codex` (ADR-005).
 
 `RunStore` has the same methods as `graph.MemoryStore`, so the graph uses either. The graph checkpoints at the
 end of every round (`stop_check`) and once more in `final`. A run killed mid-round resumes from its last
-checkpoint: `sync` first removes what the unfinished round wrote (its log lines, a plan it accepted or a rollback
+checkpoint: `sync` first removes what the unfinished round wrote (its log records, a plan it accepted or a rollback
 it made), then the round is replayed; its agent call comes from the agent cache, so no call is repeated.
-
-The checkpointer is our own: LangGraph's SQLite saver is a separate package that stores every node's writes in a
-binary format, while resume needs only the state at the end of a round, kept here as readable JSON.
 
 Status: `running` while the graph runs; `paused: <reason>` when it stopped on an error or an interruption it could
 catch (a usage limit, Ctrl-C); `finished: <stop reason>` at the end. A run whose process died without a word (a
@@ -40,6 +34,7 @@ from typing import TypedDict
 
 from pydantic import TypeAdapter
 
+from pruneagent import db
 from pruneagent import plan as P
 from pruneagent.schema import (
     AcceptedPlan,
@@ -54,23 +49,8 @@ from pruneagent.schema import (
 )
 
 DEFAULT_ROOT = Path("runs")
-DB = "run.sqlite"
-LOG = "decisions.jsonl"
-PLANS = "plans"
 PLAN_FORMAT = "pruneagent-accepted-plan"
 STALE_MINUTES = 30  # a run on another machine that has not written for this long counts as interrupted
-
-_SCHEMA = """
-CREATE TABLE IF NOT EXISTS run (
-    id INTEGER PRIMARY KEY CHECK (id = 1),
-    run_id TEXT NOT NULL, status TEXT NOT NULL, reason TEXT, created TEXT NOT NULL, updated TEXT NOT NULL,
-    host TEXT, pid INTEGER, round INTEGER NOT NULL DEFAULT 0, config TEXT NOT NULL, deps_factory TEXT);
-CREATE TABLE IF NOT EXISTS checkpoint (
-    seq INTEGER PRIMARY KEY AUTOINCREMENT, round INTEGER NOT NULL, created TEXT NOT NULL, state TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS accepted (
-    idx INTEGER PRIMARY KEY, round INTEGER NOT NULL, val_ppl REAL NOT NULL, weight_bytes INTEGER NOT NULL,
-    file TEXT NOT NULL, created TEXT NOT NULL);
-"""
 
 
 class Saved(TypedDict, total=False):
@@ -109,12 +89,13 @@ def make_run_id(run_cfg: RunConfig, root: Path | str = DEFAULT_ROOT, now: dateti
 
 def new_run_id(model_id: str, backend: str, root: Path | str = DEFAULT_ROOT, now: datetime | None = None,
                taken: set[str] | frozenset[str] = frozenset()) -> str:
-    """A free run id for this model and backend (`make_run_id`); `taken` adds ids reserved but not yet on disk."""
+    """A free run id for this model and backend (`make_run_id`); `taken` adds ids reserved but not yet made."""
     now = now or datetime.now()
     model = model_id.rsplit("/", 1)[-1].lower().removesuffix("-base")
     base = re.sub(r"[^a-z0-9.\-]+", "-", f"{now:%Y%m%d-%H%M}-{model}-{backend}")
+    known = set(_run_ids(root))
     run_id, n = base, 1
-    while (Path(root) / run_id).exists() or run_id in taken:
+    while (Path(root) / run_id).exists() or run_id in taken or run_id in known:
         n += 1
         run_id = f"{base}-{n}"
     return run_id
@@ -166,31 +147,72 @@ class RunInfo:
         return f"{s}: {self.reason}" if self.reason and s in ("paused", "finished") else s
 
 
+# ------------------------------------------------------------------------------------- one decision-log record
+
+
+def insert_round(con: sqlite3.Connection, run_id: str, record: str) -> None:
+    """One decision-log record (a StepRecord as JSON, kept exactly) with its candidates and their single steps.
+
+    Candidates are the AI's proposals in the order it gave them; each says whether it passed the rule check and,
+    when measured, its perplexity and size."""
+    r = json.loads(record)
+    gate = r.get("gate") or {}
+    con.execute(
+        "INSERT INTO round (run_id, round, action, outcome, chosen, rationale, ai_tokens, ai_seconds, ai_cost_usd, "
+        "gpu_seconds, record, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (run_id, r["round"], r.get("action"), r.get("outcome"),
+         gate.get("chosen_candidate") if r.get("outcome") == "ACCEPT" else None, r.get("rationale"),
+         r.get("llm_tokens"), r.get("llm_seconds"), r.get("llm_cost_usd"), r.get("gpu_seconds"), record, _now()))
+    proposed = ((r.get("reply") or {}).get("candidates")) or []
+    measured = {c["candidate_id"]: c for c in r.get("candidates") or []}
+    checked = {c["index"]: c for c in (r.get("check") or {}).get("candidates") or []}
+    for idx in sorted(set(range(len(proposed))) | set(measured)):
+        c = measured.get(idx) or (proposed[idx] if idx < len(proposed) else {})
+        ok = checked.get(idx, {}).get("ok")
+        m = measured.get(idx) or {}
+        con.execute("INSERT INTO candidate (run_id, round, idx, rationale, passed_rules, val_ppl, weight_bytes) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (run_id, r["round"], idx, c.get("rationale"), None if ok is None else int(ok), m.get("val_ppl"),
+                     (m.get("estimate") or {}).get("weight_bytes")))
+        for seq, ch in enumerate(c.get("choices") or []):
+            if isinstance(ch, dict) and isinstance(ch.get("layer"), int) and ch.get("strategy"):
+                con.execute("INSERT INTO cut (run_id, round, idx, seq, layer, strategy) VALUES (?, ?, ?, ?, ?, ?)",
+                            (run_id, r["round"], idx, seq, ch["layer"], ch["strategy"]))
+
+
+def plan_record(index: int, a: AcceptedPlan) -> dict:
+    """An accepted plan as the plan-JSON export people download (`accepted-NNN.json`)."""
+    return {"format": PLAN_FORMAT, "version": 1, "index": index, "round": a.round, "val_ppl": a.val_ppl,
+            "weight_bytes": a.weight_bytes, "plan": P.to_json(a.plan)}
+
+
 class RunStore:
-    """Checkpoints, accepted plans and the decision log of one run, under `runs/<run-id>/`."""
+    """Checkpoints, accepted plans and the decision log of one run, in the project database under `root`. The
+    run's folder (`root/<run-id>/`) holds its large files."""
 
     def __init__(self, run_dir: Path | str):
         self.dir = Path(run_dir)
-        if not (self.dir / DB).is_file():
-            raise FileNotFoundError(f"{self.dir} is not a run directory (no {DB})")
+        self.root = self.dir.parent
+        with closing(self._db()) as con:
+            if con.execute("SELECT 1 FROM run WHERE run_id = ?", (self.run_id,)).fetchone() is None:
+                raise FileNotFoundError(f"no run {self.run_id} in {db.path(self.root)}")
 
     # ------------------------------------------------------------------------------------------ open and create
 
     @classmethod
     def create(cls, run_cfg: RunConfig, root: Path | str = DEFAULT_ROOT, run_id: str | None = None,
                deps_factory: str | None = None) -> RunStore:
-        """A new run directory. `deps_factory` ("module:function", called as fn(RunConfig, run_dir) -> Deps)
-        lets `pruneagent resume` rebuild the model, evaluator and agent for this run."""
+        """A new run. `deps_factory` ("module:function", called as fn(RunConfig, run_dir) -> Deps) lets
+        `pruneagent resume` rebuild the model, evaluator and agent for this run."""
         run_id = run_id or make_run_id(run_cfg, root)
         run_dir = Path(root) / run_id
         run_dir.mkdir(parents=True, exist_ok=False)
-        (run_dir / PLANS).mkdir()
-        (run_dir / LOG).touch()
-        with closing(sqlite3.connect(run_dir / DB)) as con, con:
-            con.executescript(_SCHEMA)
-            con.execute("INSERT INTO run (id, run_id, status, created, updated, host, pid, config, deps_factory) "
-                        "VALUES (1, ?, 'running', ?, ?, ?, ?, ?, ?)",
-                        (run_id, _now(), _now(), socket.gethostname(), os.getpid(), run_cfg.model_dump_json(),
+        with closing(db.connect(root)) as con, con:
+            db.ensure_model(con, run_cfg.model_id)
+            con.execute("INSERT INTO run (run_id, model_id, backend, search, memory_limit_bytes, status, created, "
+                        "updated, host, pid, config, deps_factory) VALUES (?, ?, ?, ?, ?, 'running', ?, ?, ?, ?, ?, ?)",
+                        (run_id, run_cfg.model_id, run_cfg.agent_backend, run_cfg.search, run_cfg.limit_bytes,
+                         _now(), _now(), socket.gethostname(), os.getpid(), run_cfg.model_dump_json(),
                          deps_factory))
         return cls(run_dir)
 
@@ -200,157 +222,155 @@ class RunStore:
 
     def _db(self) -> sqlite3.Connection:
         # one connection per operation: graph nodes may run on different threads
-        return sqlite3.connect(self.dir / DB)
+        return db.connect(self.root)
 
     @property
     def run_id(self) -> str:
         return self.dir.name
 
-    @property
-    def log_path(self) -> Path:
-        return self.dir / LOG
-
     def run_config(self) -> RunConfig:
         with closing(self._db()) as con:
-            (config,) = con.execute("SELECT config FROM run").fetchone()
+            (config,) = con.execute("SELECT config FROM run WHERE run_id = ?", (self.run_id,)).fetchone()
         return RunConfig.model_validate_json(config)
 
     def info(self) -> RunInfo:
         with closing(self._db()) as con:
             row = con.execute("SELECT run_id, status, reason, round, created, updated, host, pid, deps_factory "
-                              "FROM run").fetchone()
-            (n,) = con.execute("SELECT COUNT(*) FROM accepted").fetchone()
-        run_id, status, reason, rnd, created, updated, host, pid, factory = row
+                              "FROM run WHERE run_id = ?", (self.run_id,)).fetchone()
+            (n,) = con.execute("SELECT COUNT(*) FROM kept_plan WHERE run_id = ?", (self.run_id,)).fetchone()
+        run_id, status, reason, rnd, created, updated, host, pid, factory = tuple(row)
         return RunInfo(run_id=run_id, status=status, reason=reason, round=rnd, created=created, updated=updated,
                        host=host, pid=pid, n_accepted=n, deps_factory=factory)
 
     def set_config(self, run_cfg: RunConfig) -> None:
         """Replace the run's config (resuming on the other agent backend)."""
         with closing(self._db()) as con, con:
-            con.execute("UPDATE run SET config = ?, updated = ?", (run_cfg.model_dump_json(), _now()))
+            con.execute("UPDATE run SET config = ?, backend = ?, updated = ? WHERE run_id = ?",
+                        (run_cfg.model_dump_json(), run_cfg.agent_backend, _now(), self.run_id))
 
     def set_status(self, status: str, reason: str | None = None) -> None:
         """running (also records this process, so another machine can take a run over), paused or finished."""
         with closing(self._db()) as con, con:
-            con.execute("UPDATE run SET status = ?, reason = ?, updated = ?, host = ?, pid = ?",
-                        (status, reason, _now(), socket.gethostname(), os.getpid()))
+            con.execute("UPDATE run SET status = ?, reason = ?, updated = ?, host = ?, pid = ? WHERE run_id = ?",
+                        (status, reason, _now(), socket.gethostname(), os.getpid(), self.run_id))
+
+    def setup(self) -> dict | None:
+        """Where the run's inputs come from (realrun.Setup, as a dict); None before it is saved."""
+        with closing(self._db()) as con:
+            (setup,) = con.execute("SELECT setup FROM run WHERE run_id = ?", (self.run_id,)).fetchone()
+        return json.loads(setup) if setup else None
+
+    def set_setup(self, setup: dict) -> None:
+        with closing(self._db()) as con, con:
+            con.execute("UPDATE run SET setup = ? WHERE run_id = ?", (json.dumps(setup), self.run_id))
 
     # ------------------------------------------------------------------------- the graph's four store methods
 
     def set_now(self, now: dict | None) -> None:
-        """What the current round is doing (`now.json`; none between rounds), for the live view. Replaced in one
-        step, so a reader never sees half a file."""
-        path = self.dir / "now.json"
-        if now is None:
-            path.unlink(missing_ok=True)
-            return
-        tmp = path.with_suffix(".tmp")
-        tmp.write_text(json.dumps({**now, "since": _now()}))
-        os.replace(tmp, path)
+        """What the current round is doing (none between rounds), for the live view."""
+        with closing(self._db()) as con, con:
+            con.execute("UPDATE run SET now = ? WHERE run_id = ?",
+                        (None if now is None else json.dumps({**now, "since": _now()}), self.run_id))
 
     def now(self) -> dict | None:
-        try:
-            return json.loads((self.dir / "now.json").read_text())
-        except (OSError, ValueError):
-            return None
+        with closing(self._db()) as con:
+            (now,) = con.execute("SELECT now FROM run WHERE run_id = ?", (self.run_id,)).fetchone()
+        return json.loads(now) if now else None
 
     def append_log(self, record: StepRecord) -> None:
-        """One line of the decision log, flushed to disk before the graph moves on."""
-        with self.log_path.open("a") as f:
-            f.write(record.model_dump_json() + "\n")
-            f.flush()
-            os.fsync(f.fileno())
+        """One record of the decision log, committed before the graph moves on."""
+        with closing(self._db()) as con, con:
+            insert_round(con, self.run_id, record.model_dump_json())
 
     def checkpoint(self, state: dict) -> None:
         saved = {k: state[k] for k in Saved.__annotations__ if k in state}
         blob = _SAVED.dump_json(saved).decode()
         rnd = state.get("round") or 0
         with closing(self._db()) as con, con:
-            con.execute("INSERT INTO checkpoint (round, created, state) VALUES (?, ?, ?)", (rnd, _now(), blob))
-            con.execute("UPDATE run SET round = ?, updated = ?", (rnd, _now()))
+            con.execute("INSERT INTO checkpoint (run_id, round, created, state) VALUES (?, ?, ?, ?)",
+                        (self.run_id, rnd, _now(), blob))
+            con.execute("UPDATE run SET round = ?, updated = ? WHERE run_id = ?", (rnd, _now(), self.run_id))
 
     def save_accepted(self, index: int, accepted: AcceptedPlan) -> None:
-        """Accepted plan `index` as plan JSON plus its row in SQLite; any later index is discarded."""
-        self._discard_after(index - 1)
-        name = f"accepted-{index:03d}.json"
-        record = {"format": PLAN_FORMAT, "version": 1, "index": index, "round": accepted.round,
-                  "val_ppl": accepted.val_ppl, "weight_bytes": accepted.weight_bytes,
-                  "plan": P.to_json(accepted.plan)}
-        path = self.dir / PLANS / name
-        tmp = path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(record, indent=1) + "\n")
-        tmp.replace(path)
+        """Accepted plan `index`; any later index is discarded."""
         with closing(self._db()) as con, con:
-            con.execute("INSERT OR REPLACE INTO accepted (idx, round, val_ppl, weight_bytes, file, created) "
-                        "VALUES (?, ?, ?, ?, ?, ?)",
-                        (index, accepted.round, accepted.val_ppl, accepted.weight_bytes, f"{PLANS}/{name}", _now()))
+            con.execute("DELETE FROM kept_plan WHERE run_id = ? AND idx >= ?", (self.run_id, index))
+            con.execute("INSERT INTO kept_plan (run_id, idx, round, val_ppl, weight_bytes, plan, created) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        (self.run_id, index, accepted.round, accepted.val_ppl, accepted.weight_bytes,
+                         json.dumps(P.to_json(accepted.plan)), _now()))
 
     def restore(self, index: int) -> AcceptedPlan:
-        """Rollback: accepted plan `index`, read back from its plan JSON; every later accepted plan is discarded."""
-        with closing(self._db()) as con:
-            row = con.execute("SELECT file FROM accepted WHERE idx = ?", (index,)).fetchone()
-        if row is None:
-            raise KeyError(f"no accepted plan {index} in {self.dir}")
-        restored = self._read_plan(row[0])
-        self._discard_after(index)
-        return restored
-
-    def _read_plan(self, file: str) -> AcceptedPlan:
-        r = json.loads((self.dir / file).read_text())
-        if r.get("format") != PLAN_FORMAT:
-            raise ValueError(f"{self.dir / file} is not a {PLAN_FORMAT} file")
-        return AcceptedPlan(round=r["round"], plan=r["plan"], val_ppl=r["val_ppl"], weight_bytes=r["weight_bytes"])
+        """Rollback: accepted plan `index`; every later accepted plan is discarded."""
+        with closing(self._db()) as con, con:
+            row = con.execute("SELECT round, val_ppl, weight_bytes, plan FROM kept_plan WHERE run_id = ? AND idx = ?",
+                              (self.run_id, index)).fetchone()
+            if row is None:
+                raise KeyError(f"no accepted plan {index} in run {self.run_id}")
+            con.execute("DELETE FROM kept_plan WHERE run_id = ? AND idx > ?", (self.run_id, index))
+        return _accepted(row)
 
     # ---------------------------------------------------------------------------------------- reading back
-
-    def _discard_after(self, index: int) -> None:
-        with closing(self._db()) as con, con:
-            files = [f for (f,) in con.execute("SELECT file FROM accepted WHERE idx > ?", (index,))]
-            con.execute("DELETE FROM accepted WHERE idx > ?", (index,))
-        for f in files:
-            (self.dir / f).unlink(missing_ok=True)
 
     def accepted(self) -> list[AcceptedPlan]:
         """The accepted-plan history, oldest first (index 0 is the unpruned model)."""
         with closing(self._db()) as con:
-            files = [f for (f,) in con.execute("SELECT file FROM accepted ORDER BY idx")]
-        return [self._read_plan(f) for f in files]
+            rows = con.execute("SELECT round, val_ppl, weight_bytes, plan FROM kept_plan WHERE run_id = ? "
+                               "ORDER BY idx", (self.run_id,)).fetchall()
+        return [_accepted(r) for r in rows]
+
+    def log_records(self) -> list[dict]:
+        """The decision log as stored (one dict per round, the JSON as logged), oldest first."""
+        with closing(self._db()) as con:
+            rows = con.execute("SELECT record FROM round WHERE run_id = ? ORDER BY round", (self.run_id,)).fetchall()
+        return [json.loads(r[0]) for r in rows]
 
     def log(self) -> list[StepRecord]:
         """The decision log, one record per round."""
-        return [StepRecord.model_validate_json(line) for line in self.log_path.read_text().splitlines()
-                if line.strip()]
+        with closing(self._db()) as con:
+            rows = con.execute("SELECT record FROM round WHERE run_id = ? ORDER BY round", (self.run_id,)).fetchall()
+        return [StepRecord.model_validate_json(r[0]) for r in rows]
 
     def load_checkpoint(self) -> dict | None:
         """The state at the last checkpoint, or None when the run never finished a round."""
         with closing(self._db()) as con:
-            row = con.execute("SELECT state FROM checkpoint ORDER BY seq DESC LIMIT 1").fetchone()
+            row = con.execute("SELECT state FROM checkpoint WHERE run_id = ? ORDER BY seq DESC LIMIT 1",
+                              (self.run_id,)).fetchone()
         return dict(_SAVED.validate_json(row[0])) if row else None
 
     def sync(self, state: dict) -> None:
-        """Before resuming from `state`: drop what an unfinished round wrote after it. Log lines of later rounds
-        go, and the accepted plans on disk are made to match the checkpoint's."""
+        """Before resuming from `state`: drop what an unfinished round wrote after it. Log records of later rounds
+        go, and the accepted plans are made to match the checkpoint's."""
         last = state.get("round") or 0
-        lines = [line for line in self.log_path.read_text().splitlines()
-                 if line.strip() and json.loads(line)["round"] <= last]
-        tmp = self.log_path.with_suffix(".tmp")
-        tmp.write_text("".join(line + "\n" for line in lines))
-        tmp.replace(self.log_path)
+        with closing(self._db()) as con, con:
+            con.execute("DELETE FROM round WHERE run_id = ? AND round > ?", (self.run_id, last))
         accepted = state.get("accepted") or []
         for i, a in enumerate(accepted):
             self.save_accepted(i, a)
-        self._discard_after(len(accepted) - 1)
+        with closing(self._db()) as con, con:
+            con.execute("DELETE FROM kept_plan WHERE run_id = ? AND idx >= ?", (self.run_id, len(accepted)))
+
+
+def _accepted(row) -> AcceptedPlan:
+    rnd, val_ppl, weight_bytes, plan = tuple(row)
+    return AcceptedPlan(round=rnd, plan=json.loads(plan), val_ppl=val_ppl, weight_bytes=weight_bytes)
 
 
 # ------------------------------------------------------------------------------------------------ all runs
 
 
+def _run_ids(root: Path | str) -> list[str]:
+    if not db.path(root).exists():
+        return []
+    with closing(db.connect(root)) as con:
+        return [r[0] for r in con.execute("SELECT run_id FROM run ORDER BY run_id")]
+
+
 def list_runs(root: Path | str = DEFAULT_ROOT) -> list[RunInfo]:
     """Every run under `root`, oldest first."""
-    root = Path(root)
-    if not root.is_dir():
-        return []
-    return [RunStore(d).info() for d in sorted(root.iterdir()) if (d / DB).is_file()]
+    return [RunStore.open(r, root).info() for r in _run_ids(root)]
+
+
 
 
 class ResumeError(Exception):

@@ -3,7 +3,8 @@
 Model setup, pruning runs and checks run here as **workflows** made of **steps**. A step is one command, the same a
 user would type; it saves its result before the next starts, so a workflow can stop after any step and continue.
 
-- The web app and the service share only the workflow store (`runs/workflows.sqlite`): the app writes requests
+- The web app and the service share only the workflow store (tables `workflow` and `workflow_step` in the project
+  database, `runs/pruneagent.sqlite`, ADR-010): the app writes requests
   (`submit`, `request`, `resume`) and reads state; the service does the work. Restarting or updating the app never
   touches a running workflow.
 - Each step runs as its own process group, so it also outlives a restart of the service; on start the service
@@ -30,25 +31,14 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
-STORE = "workflows.sqlite"
+from pruneagent import db
+
 LOGS = "workflow_logs"
 HEARTBEAT = "workflow_service.json"
 RELEASES = "releases"
 CURRENT = "current"  # releases/current -> releases/<commit>
 ACTIVE = ("waiting", "running")
 SIGINT_CODES = (130, -signal.SIGINT)
-
-_SCHEMA = """
-CREATE TABLE IF NOT EXISTS workflows (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, params TEXT NOT NULL, state TEXT NOT NULL,
-    reason TEXT, run_id TEXT, release TEXT, step INTEGER NOT NULL DEFAULT 0, want TEXT,
-    created TEXT NOT NULL, updated TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS steps (
-    workflow_id INTEGER NOT NULL, idx INTEGER NOT NULL, name TEXT NOT NULL, state TEXT NOT NULL,
-    pid INTEGER, started TEXT, ended TEXT, exit_code INTEGER, log TEXT, attempts INTEGER NOT NULL DEFAULT 0,
-    PRIMARY KEY (workflow_id, idx));
-"""
-
 
 def _now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
@@ -215,38 +205,34 @@ class Store:
     def __init__(self, runs: Path | str):
         self.runs = Path(runs)
         self.runs.mkdir(parents=True, exist_ok=True)
-        self.path = self.runs / STORE
-        with closing(self._con()) as con, con:
-            con.executescript(_SCHEMA)
+        self.path = db.path(self.runs)
+        self._con().close()  # the database exists from here on
 
     def _con(self) -> sqlite3.Connection:
-        con = sqlite3.connect(self.path, timeout=30)
-        con.row_factory = sqlite3.Row
-        con.execute("PRAGMA journal_mode=WAL")
-        return con
+        return db.connect(self.runs)
 
     def submit(self, kind: str, params: dict, release: str | None = None) -> Workflow:
         names = [s.name for s in steps_for(kind, params)]
         now = _now()
         with closing(self._con()) as con, con:
-            cur = con.execute("INSERT INTO workflows (kind, params, state, run_id, release, created, updated) "
+            cur = con.execute("INSERT INTO workflow (kind, params, state, run_id, release, created, updated) "
                               "VALUES (?, ?, 'waiting', ?, ?, ?, ?)",
                               (kind, json.dumps(params), params.get("run_id"), release, now, now))
             wid = cur.lastrowid
-            con.executemany("INSERT INTO steps (workflow_id, idx, name, state) VALUES (?, ?, ?, 'waiting')",
+            con.executemany("INSERT INTO workflow_step (workflow_id, idx, name, state) VALUES (?, ?, ?, 'waiting')",
                             [(wid, i, n) for i, n in enumerate(names)])
         return self.get(wid)
 
     def get(self, wid: int) -> Workflow:
         with closing(self._con()) as con:
-            row = con.execute("SELECT * FROM workflows WHERE id = ?", (wid,)).fetchone()
+            row = con.execute("SELECT * FROM workflow WHERE id = ?", (wid,)).fetchone()
             if row is None:
                 raise KeyError(wid)
-            steps = [dict(r) for r in con.execute("SELECT * FROM steps WHERE workflow_id = ? ORDER BY idx", (wid,))]
+            steps = [dict(r) for r in con.execute("SELECT * FROM workflow_step WHERE workflow_id = ? ORDER BY idx", (wid,))]
         return self._wf(row, steps)
 
     def list(self, limit: int = 100, states: tuple[str, ...] | None = None) -> list[Workflow]:
-        q, args = "SELECT * FROM workflows", []
+        q, args = "SELECT * FROM workflow", []
         if states:
             q += f" WHERE state IN ({','.join('?' * len(states))})"
             args = list(states)
@@ -254,7 +240,7 @@ class Store:
             rows = con.execute(q + " ORDER BY id DESC LIMIT ?", (*args, limit)).fetchall()
             out = []
             for row in rows:
-                steps = [dict(r) for r in con.execute("SELECT * FROM steps WHERE workflow_id = ? ORDER BY idx",
+                steps = [dict(r) for r in con.execute("SELECT * FROM workflow_step WHERE workflow_id = ? ORDER BY idx",
                                                       (row["id"],))]
                 out.append(self._wf(row, steps))
         return out
@@ -272,13 +258,13 @@ class Store:
         wf = self.get(wid)
         with closing(self._con()) as con, con:
             if wf.state == "running":
-                con.execute("UPDATE workflows SET want = ?, updated = ? WHERE id = ?", (want, _now(), wid))
+                con.execute("UPDATE workflow SET want = ?, updated = ? WHERE id = ?", (want, _now(), wid))
             elif wf.state == "waiting":
                 state = "paused" if want == "pause" else "cancelled"
-                con.execute("UPDATE workflows SET state = ?, reason = ?, updated = ? WHERE id = ?",
+                con.execute("UPDATE workflow SET state = ?, reason = ?, updated = ? WHERE id = ?",
                             (state, "Paused by you" if want == "pause" else "Cancelled", _now(), wid))
             elif wf.state == "paused" and want == "cancel":
-                con.execute("UPDATE workflows SET state = 'cancelled', reason = 'Cancelled', updated = ? WHERE id = ?",
+                con.execute("UPDATE workflow SET state = 'cancelled', reason = 'Cancelled', updated = ? WHERE id = ?",
                             (_now(), wid))
         return self.get(wid)
 
@@ -287,7 +273,7 @@ class Store:
         wf = self.get(wid)
         if wf.state in ("paused", "failed"):
             with closing(self._con()) as con, con:
-                con.execute("UPDATE workflows SET state = 'waiting', reason = NULL, want = NULL, updated = ? "
+                con.execute("UPDATE workflow SET state = 'waiting', reason = NULL, want = NULL, updated = ? "
                             "WHERE id = ?", (_now(), wid))
         return self.get(wid)
 
@@ -295,12 +281,12 @@ class Store:
         fields["updated"] = _now()
         cols = ", ".join(f"{k} = ?" for k in fields)
         with closing(self._con()) as con, con:
-            con.execute(f"UPDATE workflows SET {cols} WHERE id = ?", (*fields.values(), wid))
+            con.execute(f"UPDATE workflow SET {cols} WHERE id = ?", (*fields.values(), wid))
 
     def set_step(self, wid: int, idx: int, **fields) -> None:
         cols = ", ".join(f"{k} = ?" for k in fields)
         with closing(self._con()) as con, con:
-            con.execute(f"UPDATE steps SET {cols} WHERE workflow_id = ? AND idx = ?", (*fields.values(), wid, idx))
+            con.execute(f"UPDATE workflow_step SET {cols} WHERE workflow_id = ? AND idx = ?", (*fields.values(), wid, idx))
 
 
 def read_log(path: str | None, tail: int | None = None) -> str:
@@ -410,6 +396,13 @@ class Service:
 
     def _finish(self, wf: Workflow, idx: int, code: int | None) -> None:
         sdef = steps_for(wf.kind, wf.params)[idx]
+        if wf.run_id:  # a step on a release from before ADR-010 wrote files: bring them in first
+            from pruneagent import importer
+
+            try:
+                importer.catch_up(self.runs, wf.run_id)
+            except Exception as e:  # noqa: BLE001 - the step's own outcome still counts
+                print(f"workflow {wf.id}: could not import old files of run {wf.run_id}: {e}", flush=True)
         if code is None:  # ended while no service watched it: it wrote its own exit code
             code = _exit_code(wf.steps[idx]["log"])
         state, reason = (sdef.outcome or default_outcome)(self._ctx(wf, idx, code))
@@ -485,9 +478,17 @@ class Service:
         while not self._stop.is_set():
             try:
                 self.step()
+                self._daily_backup()
             except Exception:  # noqa: BLE001  a bad pass is logged; the service keeps running
                 traceback.print_exc()
             self._stop.wait(self.poll)
+
+    def _daily_backup(self) -> None:
+        """A copy of the project database once a day (ADR-010), in runs/backups/."""
+        today = datetime.now(UTC).strftime("%Y%m%d")
+        if any((self.runs / db.BACKUPS).glob(f"pruneagent-{today}-*-daily.sqlite")):
+            return
+        db.backup(self.runs, "daily")
 
     def stop(self) -> None:
         self._stop.set()

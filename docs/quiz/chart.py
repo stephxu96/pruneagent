@@ -1,9 +1,10 @@
-"""Quiz chart for docs/quiz/finding.md: share of questions right, agent vs FLAP, from each run's accuracy.json.
+"""Quiz chart for docs/quiz/finding.md: share of questions right, agent vs FLAP, from each run's question-set check (project database).
 Run from the repo root: .venv/bin/python docs/quiz/chart.py"""
-import json
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+
+from pruneagent import evals
 
 SETS = {"boolq": 3270, "rte": 277, "hellaswag": 10042, "winogrande": 1267, "arc_easy": 2376,
         "arc_challenge": 1172, "openbookqa": 500}
@@ -17,7 +18,7 @@ def weighted(tasks: dict) -> float:
 
 rows = []
 for run, label in RUNS:
-    r = json.loads(Path("runs", run, "accuracy.json").read_text())["results"]
+    r = evals.load_check(Path("runs"), run, "accuracy")["results"]
     rows.append((label, weighted(r["agent"]["tasks"]), weighted(r["Baseline: FLAP"]["tasks"])))
 
 fig, ax = plt.subplots(figsize=(7, 3.8), dpi=150)

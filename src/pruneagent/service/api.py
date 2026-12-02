@@ -15,7 +15,7 @@ import socket
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
 from pruneagent import models as MD
@@ -26,6 +26,7 @@ from pruneagent.service import views as V
 from pruneagent.service import workflows as W
 
 REPO = Path(__file__).resolve().parents[3]
+CURVE_MODEL = "Qwen/Qwen3-0.6B-Base"  # the model the FLAP curve was measured on (scripts/flap_curve.py)
 
 
 KIND_FOR_UI = {"setup": "prepare", "precheck": "precheck"}
@@ -68,19 +69,21 @@ class NewRun(BaseModel):
 
 
 def create_app(root: Path = REPO / "runs", repo: Path = REPO, store: W.Store | None = None,
-               curve: Path | None = None) -> FastAPI:
+               curve_model: str = CURVE_MODEL) -> FastAPI:
     """The tools API. Long work is handed to the workflow runner through the workflow store and read back."""
     root, repo = Path(root), Path(repo)
-    curve = curve or repo / "results" / "flap_curve" / "qwen3-0.6b-base.json"
     root.mkdir(parents=True, exist_ok=True)
     store = store or W.Store(root)
     app = FastAPI(title="PruneAgent tools API", docs_url="/api/docs", openapi_url="/api/openapi.json")
     app.state.store = store
 
     def store_or_404(run_id: str) -> R.RunStore:
-        if not J.RUN_ID.match(run_id) or not (root / run_id / "run.sqlite").exists():
+        if not J.RUN_ID.match(run_id):
             raise HTTPException(404, "no such run")
-        return R.RunStore.open(run_id, root)
+        try:
+            return R.RunStore.open(run_id, root)
+        except FileNotFoundError:
+            raise HTTPException(404, "no such run") from None
 
     def submit(kind: str, params: dict) -> dict:
         """Check the request's fields (the same checks as the command line), then hand it to the service."""
@@ -139,13 +142,13 @@ def create_app(root: Path = REPO / "runs", repo: Path = REPO, store: W.Store | N
 
     @app.get("/api/compare")
     def compare() -> dict:
-        return V.compare(root, curve)
+        return V.compare(root, curve_model)
 
     @app.get("/api/final")
     def final() -> dict:
-        out = V.final_results(root, repo / "results" / "final" / "experiment.json", repo / "results" / "final_speed")
+        out = V.final_results(root)
         if out is None:
-            raise HTTPException(404, "No final experiment listed (results/final/experiment.json).")
+            raise HTTPException(404, "No final experiment (results/final/experiment.json, then `pruneagent db import`).")
         return out
 
     @app.get("/api/machine")
@@ -201,15 +204,17 @@ def create_app(root: Path = REPO / "runs", repo: Path = REPO, store: W.Store | N
         return StreamingResponse(stream(), media_type="text/event-stream")
 
     @app.get("/api/runs/{run_id}/download/{what}")
-    def download(run_id: str, what: str) -> FileResponse:
+    def download(run_id: str, what: str) -> Response:
         """The smaller model (`model`: a zip made by `pruneagent save`) or the kept plan alone (`plan`)."""
         store = store_or_404(run_id)
         if what == "model" and (store.dir / "model.zip").exists():
             return FileResponse(store.dir / "model.zip", filename=f"{run_id}-model.zip",
                                 media_type="application/zip")
-        kept = sorted((store.dir / "plans").glob("accepted-*.json"))
+        kept = store.accepted()
         if what == "plan" and kept:
-            return FileResponse(kept[-1], filename=f"{run_id}-plan.json")
+            body = json.dumps(R.plan_record(len(kept) - 1, kept[-1]), indent=1) + "\n"
+            return Response(body, media_type="application/json",
+                            headers={"Content-Disposition": f'attachment; filename="{run_id}-plan.json"'})
         raise HTTPException(404, "nothing to download")
 
     @app.post("/api/runs/{run_id}/save")

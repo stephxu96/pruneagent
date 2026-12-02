@@ -1,9 +1,10 @@
 """Chart for docs/strategy/finding.md: quiz score per question set, one layer per step vs several layers per step vs
 FLAP (Qwen3-0.6B, 20% smaller). Run from the repo root: python docs/strategy/chart.py"""
-import json
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+
+from pruneagent import evals
 
 SETS = {"hellaswag": 10042, "boolq": 3270, "arc_easy": 2376, "winogrande": 1267, "arc_challenge": 1172,
         "openbookqa": 500, "rte": 277}
@@ -11,7 +12,7 @@ ONE, SEVERAL = "20261120-1716-qwen3-0.6b-codex", "20261118-1718-qwen3-0.6b-codex
 
 
 def tasks(run, who="agent"):
-    return json.loads(Path("runs", run, "accuracy.json").read_text())["results"][who]["tasks"]
+    return evals.load_check(Path("runs"), run, "accuracy")["results"][who]["tasks"]
 
 
 def weighted(t):

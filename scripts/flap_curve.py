@@ -4,28 +4,26 @@
 
 Uses the run's model, C4 scores and gate windows (as scripts/heldout_check.py). For each cut of total weight memory,
 FLAP is pruned to that limit and measured on the validation windows the search never used and on the full test split.
-Writes results/flap_curve/<model>.json after each cut.
+Saves the curve in the project database (evals.write_flap_curve) after each cut.
 """
 
-import json
-import sqlite3
 import sys
 import time
+from contextlib import closing
 from pathlib import Path
 
-from pruneagent import baselines
+from pruneagent import baselines, db, evals, runstore
 from pruneagent import data as d
 from pruneagent import evaluate as ev
 from pruneagent.cli import _scores
 from pruneagent.realrun import Setup
-from pruneagent.schema import RunConfig
 
 
 def main() -> None:
     run_dir, cuts = Path(sys.argv[1]), [float(c) for c in sys.argv[2:]]
     setup = Setup.load(run_dir)
-    con = sqlite3.connect(run_dir / "run.sqlite")
-    run_cfg = RunConfig.model_validate_json(con.execute("select config from run").fetchone()[0])
+    store = runstore.RunStore(run_dir)
+    run_cfg = store.run_config()
     data_dir = Path(setup.data_dir) if setup.data_dir else None
     device = setup.device
     dense = ev.load_model(run_cfg.model_id, setup.revision, run_cfg.dtype, device)
@@ -39,8 +37,6 @@ def main() -> None:
     unseen = [i for i in range(n_val) if i not in gate_idx]
     dense_bytes = sum(p.numel() * p.element_size() for p in dense.parameters())
 
-    out_path = Path("results/flap_curve") / f"{run_cfg.model_id.split('/')[-1].lower()}.json"
-    out_path.parent.mkdir(parents=True, exist_ok=True)
     record = {"model": run_cfg.model_id, "dense_bytes": dense_bytes, "calibration": "C4 128 x 2048",
               "unseen_val_windows": len(unseen), "results": {}}
     for cut in cuts:
@@ -54,7 +50,8 @@ def main() -> None:
                                            "seconds": round(time.time() - t, 1)}
         print(f"cut {cut:.0%}: {out.weight_bytes / 1e6:,.1f} MB  unseen validation {v.ppl:.2f}  test {te.ppl:.2f}",
               flush=True)
-        out_path.write_text(json.dumps(record, indent=2) + "\n")
+        with closing(db.connect(store.root)) as con, con:
+            evals.write_flap_curve(con, record)
         del model
         ev.free_memory(device)
 

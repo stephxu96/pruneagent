@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from test_kill_resume import Agent, setup_for, use  # noqa: F401  (setup_for is a fixture)
 
+from pruneagent import evals, importer
 from pruneagent import realrun as RR
 from pruneagent.service import machine as M
 from pruneagent.service import requests as J
@@ -23,7 +24,7 @@ def finished_run(setup_for, monkeypatch):  # noqa: F811
     held = {"results": {name: {"weight_bytes": b, "val_unseen_ppl": p + 1, "test_ppl": p}
                         for name, b, p in [("unpruned", 2_000_000, 10.0), ("agent", 1_800_000, 12.0),
                                            ("Baseline: FLAP", 1_800_000, 15.0)]}}
-    (root / "runs" / "r1" / "heldout.json").write_text(json.dumps(held))
+    evals.save_check(root / "runs", "r1", "heldout", held)
     return root / "runs"
 
 
@@ -229,9 +230,10 @@ def test_final_results_page_reads_the_listed_runs_and_speed_files(finished_run, 
     speed.mkdir(parents=True)
     for tag, runs in (("a", [10.0, 11.0, 12.0]), ("b", [13.0, 14.0])):
         (speed / f"agent__mps__{tag}.json").write_text(json.dumps(
-            {"run": "r1", "method": "agent", "device": "mps", "device_name": "Apple M4 GPU",
+            {"run": "r1", "method": "agent", "device": "mps", "device_name": "Apple M4 GPU", "weight_bytes": 1_800_000,
              "decode_tok_s": {"runs": runs}, "prefill_tok_s": {"runs": runs}, "peak_memory_bytes": 2e6 + len(runs)}))
     (speed / "agent__mps__other.json").write_text(json.dumps({"run": "someone-else", "method": "agent", "device": "mps"}))
+    importer.import_all(finished_run, tmp_path)  # the experiment and the speed files come in; the unknown run is skipped
     d = api.get("/api/final").json()
     assert [r["id"] for r in d["runs"]] == ["r1"] and d["criteria"][0]["verdict"] == "Met"
     r = d["runs"][0]

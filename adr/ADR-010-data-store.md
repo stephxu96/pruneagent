@@ -1,6 +1,6 @@
 # ADR-010: One Database for Every Record and Result
 
-- **Status:** Accepted (2026-12-01); the move starts after the 10% run and its checks
+- **Status:** Done (2026-12-01): steps 1–4 below, after the 10% run's perplexity and question checks
 - **Date:** 2026-12-01
 - **Deciders:** Steph Xu
 - **Related:** ADR-001 (resume), ADR-002 (plans and undo), ADR-004 (evaluation), ADR-005 (logging), ADR-008 (web application)
@@ -263,7 +263,19 @@ Each phase ends with the app's API giving the same answers as before (a test com
 3. **Writers.** The run, the check scripts, `final_speed.py`, `device-test`, the agent client and the tools service write to the database; files are no longer written (exports only).
 4. **Clean-up.** Old per-run `run.sqlite`, `decisions.jsonl`, the results JSON files and `workflows.sqlite` move to `runs/archive-pre-010/`.
 
-## Open questions
+## Decisions made on the way
 
-1. **Timing against the 10% run.** Decided 2026-12-01: the 10% run (`20261201-1619-qwen3-1.7b-codex`) and its checks finish on the current release first; it is imported in phase 1 like every earlier run.
-2. **Research results.** Leave phase 1–3 files frozen (proposed), or import them too.
+1. **Timing against the 10% run.** The 10% run (`20261201-1619-qwen3-1.7b-codex`) and its checks finished on the release before this change and were imported like every earlier run.
+2. **Research results.** Phase 1–3 files under `results/` stay frozen as files (see Out of scope).
+
+## As built (where it differs from the schema above)
+
+- **Code:** `db.py` (schema, migrations, backup), `runstore.py` (runs), `evals.py` (checks, speed, FLAP curve), `inputs.py` (quick tests, damage tables, device profiles), `importer.py` (import, export, archive); the job store, the AI-call ledger and the user's model list use the same database. CLI: `pruneagent db import | export | backup | archive`.
+- **`round.record`** keeps each decision-log record exactly as logged (JSON), next to the columns, so the app shows it unchanged. `candidate` and `cut` are filled from it for questions across runs.
+- **`evaluation.weight_bytes`**: each check keeps the size it measured (the speed test counts 512 bytes more than the run for the same model); `variant.weight_bytes` is the first one seen. A sitting's key includes the machine (`kind, variant, torch_device, tag`): the Mac and the T4 both have a sitting "a".
+- **MMLU subject groups are stored** as score rows, since lm-eval decides the grouping; the seven-set question-weighted accuracy and speed medians are computed, not stored.
+- **Input tables are found by name** (`qwen3-1.7b-base__mps__float16`, `...__c4` for damage); a run's setup still records them as paths, of which only the name is used.
+- **`workflow_step.log`** stays a path (process logs are files); no `blob` row per log. `blob` has the saved model zips.
+- **Committed files under `results/` stay** as exports people read (`final_speed/`, `flap_curve/`, `probes/`, `damage_table/`, `speed/devices/`, `final/experiment.json`). `db import` adds what the database lacks from them and never replaces newer rows. `final_speed.py` still writes its export file; on Colab, where there is no database, that file is how a sitting comes in. `results/final/experiment.json` is edited by hand and brought in with `db import`.
+- **Old releases:** a job started on a release from before this change still writes files; when one of its steps ends, the tools service imports that run's files (`importer.catch_up`).
+- **Checked:** every `/api/*` response for every run (66) is identical before the move, after the import, and after the old files were archived; every record read back from the database equals its file.

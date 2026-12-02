@@ -19,26 +19,22 @@ and compared per strategy (Spearman rank correlation across layers), as is the c
 from __future__ import annotations
 
 import argparse
-import json
-import os
 import time
 from pathlib import Path
 
 from pruneagent import data as d
 from pruneagent import estimate as E
 from pruneagent import evaluate as ev
+from pruneagent import inputs, pruner
 from pruneagent import plan as P
 from pruneagent import probe as pr
-from pruneagent import pruner
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def save(record: dict, out: Path) -> None:
-    out.parent.mkdir(parents=True, exist_ok=True)
-    tmp = out.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(record, indent=2) + "\n")
-    os.replace(tmp, out)
+    """Into the project database, named as the file was (inputs.py)."""
+    inputs.save("damage", out, record)
 
 
 def main() -> None:
@@ -81,7 +77,7 @@ def main() -> None:
             "window_idx": ev.subset_indices(n_total, args.windows),
             "data": val, "data_sha256": manifest["entries"][val]["sha256"],
             "scores_file": args.scores.name, "scores": scores.meta}
-    record = json.loads(out.read_text()) if out.exists() else {}
+    record = inputs.load("damage", out) or {}
     if record and any(record.get(k) != v for k, v in want.items()):
         raise SystemExit(f"{out} was measured under other settings; move it aside to start again")
     if not record:
@@ -133,8 +129,8 @@ def main() -> None:
         record["gpu_seconds"] += seconds
     ppl = {(e["layer"], e["strategy"]): e["ppl"] for e in record["entries"].values()}
     tables = {"same_scores": {int(k): v for k, v in record["quick_tests"]["table"].items()}}
-    if args.quick_tests.exists():
-        tables["committed_file"] = {int(k): v for k, v in json.loads(args.quick_tests.read_text())["table"].items()}
+    if (committed := inputs.load("probes", args.quick_tests)) is not None:
+        tables["committed_file"] = {int(k): v for k, v in committed["table"].items()}
     record["comparison"] = {name: pr.compare(t, base, ppl) for name, t in tables.items()}
     record["comparison_files"] = {"same_scores": "quick_tests (this file)",
                                   "committed_file": str(args.quick_tests.relative_to(ROOT))
@@ -143,7 +139,7 @@ def main() -> None:
     for name, c in record["comparison"].items():
         print(f"  quick tests ({name}) vs measured, Spearman per strategy: "
               + ", ".join(f"{s} {v['spearman']:.2f}" for s, v in c["per_strategy"].items()), flush=True)
-    print(f"Saved {out}; Mac GPU time {record['gpu_seconds'] / 60:.1f} min", flush=True)
+    print(f"Saved damage table {inputs.name_of(out)}; Mac GPU time {record['gpu_seconds'] / 60:.1f} min", flush=True)
 
 
 if __name__ == "__main__":

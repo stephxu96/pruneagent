@@ -7,15 +7,17 @@ The agent's model is rebuilt from its plan (default plans/final_agent_qwen3-1.7b
 plans/final_agent_qwen3-1.7b_10pct.json)
 and FLAP is cut to the same size as in the run's checks (baselines.flap_target_bytes), both from the pruning
 scores on the C4 calibration passages (cached per device, computed if missing). The unpruned model is dropped
-from memory before measuring, so peak memory is the measured model's own. One method per process; writes
-results/final_speed/<model>__<method>__<device>__float16__<tag>.json.
+from memory before measuring, so peak memory is the measured model's own. One method per process. Saved in the
+project database (evals.save_speed, sitting <tag>) when the run is there (the Mac), and always exported to
+results/final_speed/<model>__<method>__<device>__float16__<tag>.json (from Colab, `pruneagent db import` brings it
+in).
 """
 
 import json
 import sys
 from pathlib import Path
 
-from pruneagent import baselines, pruner, speed
+from pruneagent import baselines, evals, pruner, runstore, speed
 from pruneagent import data as d
 from pruneagent import evaluate as ev
 from pruneagent.cli import _run_record, _scores
@@ -25,6 +27,7 @@ MODEL = "Qwen/Qwen3-1.7B-Base"
 DTYPE = "float16"
 PLAN = Path("plans/final_agent_qwen3-1.7b.json")
 OUT = Path("results/final_speed")
+RUNS = Path("runs")
 
 
 def main() -> None:
@@ -64,8 +67,12 @@ def main() -> None:
         print(f"  peak memory    {r['peak_memory_bytes'] / 1e9:.3f} GB (weights {r['weight_bytes'] / 1e9:.3f} GB)")
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / f"{d.slug(MODEL)}__{method}__{device}__{DTYPE}__{tag}.json"
-    path.write_text(json.dumps(record, indent=2) + "\n")
-    print(f"Saved {path}", flush=True)
+    path.write_text(json.dumps(record, indent=2) + "\n")  # the committed export people read
+    if spec["run"] in {r.run_id for r in runstore.list_runs(RUNS)}:
+        evals.save_speed(RUNS, record, tag)
+        print(f"Saved sitting {tag} of {method} on {device} for run {spec['run']} (export: {path})", flush=True)
+    else:
+        print(f"Saved {path} (no run {spec['run']} here: bring it back with `pruneagent db import`)", flush=True)
 
 
 if __name__ == "__main__":

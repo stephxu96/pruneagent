@@ -76,7 +76,7 @@ reply.data  # the agent's JSON answer
 - Uses the model `gpt-5.6-terra` at `high` reasoning effort (chosen 2026-11-17, see results/effort_check/summary.md), set in `agent_client.py` (`CODEX_MODEL`, `CODEX_REASONING_EFFORT`).
 - Skips Codex's built-in instructions, your personal Codex settings, plugins, skills and add-ons. It sends one line of instructions instead ([`codex_instructions.md`](src/pruneagent/codex_instructions.md)).
 - Saves every answer in `runs/agent_cache/`. Asking the identical question again returns the saved answer without a call.
-- Writes one line per call to `runs/agent_usage.jsonl`: time, run, backend, model, tokens, seconds and outcome.
+- Records every call in the project database (`runs/pruneagent.sqlite`, table `ai_call`): time, run, backend, model, tokens, seconds and outcome.
 - Waits up to 3 minutes for each call and tries once more after a dropped connection or timeout. It does not retry after a usage limit, a login problem or an answer that is not the requested JSON.
 - Stops a run after 60 calls. On the API backend, it also stops at $5.
 
@@ -103,15 +103,17 @@ What the run loads:
 - the quick tests from `results/probes/`, and the measured per-layer damage from `results/damage_table/` if that file exists (without it the run starts anyway and says so);
 - Baseline: FLAP cut to the same memory limit, measured on the same validation text as every candidate.
 
-The run is saved under `runs/<run-id>/` together with the files it was built from (`setup.json`), so `pruneagent resume` rebuilds it as it was. On the Mac, resume through the lock too: `scripts/mac_gpu.sh caffeinate -i uv run pruneagent resume`.
+The run is saved in the project database together with where its parts came from (its setup), so `pruneagent resume` rebuilds it as it was. On the Mac, resume through the lock too: `scripts/mac_gpu.sh caffeinate -i uv run pruneagent resume`.
 
 ## Runs, checkpoints and resume
 
-Each run saves its progress in its own folder, `runs/<run-id>/`, named like `20261116-1432-qwen3-0.6b-codex`:
+Every run, check result and speed test is kept in one database, `runs/pruneagent.sqlite` (ADR-010). A run, named like `20261116-1432-qwen3-0.6b-codex`, has:
 
-- `run.sqlite`: the run's status, its progress at the end of every round, and the list of accepted plans.
-- `plans/accepted-000.json`, `accepted-001.json`, ...: each accepted plan (how much of each layer is kept). `000` is the unpruned model. No weights are stored: a plan rebuilds its model in seconds.
-- `decisions.jsonl`: the decision log, one line per round: what the agent chose and why, every candidate's perplexity, and whether it was accepted.
+- its status and settings, and its progress at the end of every round (for resume);
+- each accepted plan (how much of each layer is kept). Plan 0 is the unpruned model. No weights are stored: a plan rebuilds its model in seconds;
+- the decision log, one record per round: what the agent chose and why, every candidate's perplexity, and whether it was accepted.
+
+Its folder `runs/<run-id>/` holds only large files: the saved model (`model.zip`). `pruneagent db export <run-id>` writes the run as readable files (decision log, plans, check results) to hand on; `pruneagent db import --folder` reads such a folder back. `pruneagent db import` also brings in files from before the database, and speed tests measured on Colab.
 
 When the agent rolls back to an earlier accepted plan, the plans accepted after it are deleted.
 
@@ -133,7 +135,7 @@ pruneagent limits            # how much is used now, and whether a 60-call run f
 ```
 
 - **Before a run** (and before a resume), it says how many calls fit before either allowance reaches 90%, and warns if that is fewer than the run may need. A warning does not stop the run.
-- **After every call**, it records how much of each allowance is used in `runs/agent_usage.jsonl`.
+- **After every call**, it records how much of each allowance is used, with the call, in the project database.
 - **At 90% of either allowance**, the run finishes the round it is in, saves it and stops, with status `paused: ... resets at <time>` in `pruneagent runs`. If Codex refuses a call because the allowance is used up, the run stops the same way and redoes that round later. Stopping at 90% also keeps a run from drawing on paid credits.
 - **`pruneagent resume`** continues after the reset time. Run before it, it stops again straight away without making a call.
 

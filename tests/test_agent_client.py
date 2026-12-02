@@ -276,5 +276,5 @@ def test_api_cost_cap_stops_calls(tmp_path):
         cl.propose(C.AgentRequest("p2", SCHEMA))
     assert len(t.requests) == 1
     assert C.Ledger(tmp_path / "usage.jsonl").entries()[0]["cost_usd"] == pytest.approx(1.2)
-    assert "sk-secret-test" not in (tmp_path / "usage.jsonl").read_text()
+    assert "sk-secret-test" not in json.dumps(C.Ledger(tmp_path / "usage.jsonl").entries())
     assert "sk-secret-test" not in "".join(p.read_text() for p in (tmp_path / "cache").rglob("*.json"))
