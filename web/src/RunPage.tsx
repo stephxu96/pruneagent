@@ -582,7 +582,7 @@ function Evaluation({ runId, results, onResults }: {
     api<Job[]>("/api/jobs").then(setJobs).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runId]);
-  const stateOf = (kind: "heldout" | "accuracy", done: boolean): EvalState => {
+  const stateOf = (kind: "heldout" | "accuracy" | "mmlu", done: boolean): EvalState => {
     if (done) return "done";
     // a check of its own, or the matching step of this run's pruning workflow
     const j = jobs.find((x) => x.run_id === runId && (x.kind === kind
@@ -595,7 +595,8 @@ function Evaluation({ runId, results, onResults }: {
   };
   const text = stateOf("heldout", !!results?.heldout);
   const quiz = stateOf("accuracy", !!results?.accuracy);
-  const busy = [text, quiz].some((x) => x === "running" || x === "waiting");
+  const know = stateOf("mmlu", !!results?.knowledge);
+  const busy = [text, quiz, know].some((x) => x === "running" || x === "waiting");
   useEffect(() => {
     if (!busy) return;
     const t = setInterval(refresh, 5000);
@@ -612,6 +613,10 @@ function Evaluation({ runId, results, onResults }: {
         </EvalCard>
         <EvalCard title="Accuracy check" what="18,904 questions" state={quiz} onRun={() => start("accuracy")}>
           {results?.accuracy && <QuizResult acc={results.accuracy} />}
+        </EvalCard>
+        <EvalCard title="Knowledge check" what="14,042 general-knowledge questions (MMLU), about 3 hours" state={know}
+                  onRun={() => start("mmlu")}>
+          {results?.knowledge && <KnowledgeResult k={results.knowledge} />}
         </EvalCard>
       </div>
     </section>
@@ -640,6 +645,46 @@ function EvalCard({ title, what, state, onRun, children }: {
         : state === "running" ? <p className="muted">Running</p>
         : state === "waiting" ? <p className="muted">Starts when the Mac is free.</p>
         : <button className="secondary" onClick={onRun}>{state === "failed" ? "Run it again" : "Run it"}</button>}
+    </div>
+  );
+}
+
+const GROUP_NAMES: Record<string, string> = {
+  mmlu_humanities: "Humanities", mmlu_social_sciences: "Social sciences", mmlu_stem: "Science and maths",
+  mmlu_other: "Other",
+};
+
+function KnowledgeResult({ k }: { k: NonNullable<Results["knowledge"]> }) {
+  const rows = [
+    { name: "Original", cls: "orig", r: k.unpruned },
+    { name: "PruneAgent", cls: "agent", r: k.agent },
+    { name: "Standard method (FLAP)", cls: "flap", r: k["Baseline: FLAP"] },
+  ].filter((x) => x.r?.overall);
+  const groups = Object.keys(k.agent?.groups ?? {});
+  return (
+    <div className="bars">
+      {rows.map((x) => (
+        <div key={x.name} className="bar-row">
+          <span className="bar-name">{x.name}</span>
+          <span className="bar-track"><span className={`bar-fill ${x.cls}`} style={{ width: `${x.r!.overall.acc * 100}%` }} /></span>
+          <span className="bar-val">{pct(x.r!.overall.acc, 1)} right</span>
+        </div>
+      ))}
+      <p className="note">Guessing gets 25% (longer is better)</p>
+      <details className="sets">
+        <summary>Each subject area</summary>
+        <table>
+          <thead><tr><th>Area</th>{rows.map((x) => <th key={x.name}>{x.name}</th>)}</tr></thead>
+          <tbody>
+            {groups.map((g) => (
+              <tr key={g}>
+                <td><b>{GROUP_NAMES[g] ?? g}</b></td>
+                {rows.map((x) => <td key={x.name}>{x.r!.groups[g] ? pct(x.r!.groups[g].acc, 1) : "—"}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
     </div>
   );
 }

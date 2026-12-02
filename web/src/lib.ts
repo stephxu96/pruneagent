@@ -77,7 +77,15 @@ export type RunDetail = RunSummary & {
 
 export type Score = { size_mb: number; test_error: number; unseen_error: number };
 export type Accuracy = { all_questions: { acc: number; stderr: number; questions: number }; sets: Record<string, { acc: number; acc_stderr: number | null }> };
-export type Results = { heldout: Record<string, Score> | null; accuracy: Record<string, Accuracy> | null };
+export type Knowledge = {
+  overall: { acc: number; stderr: number; questions: number };
+  groups: Record<string, { acc: number; stderr: number; questions: number }>;
+};
+export type Results = {
+  heldout: Record<string, Score> | null;
+  accuracy: Record<string, Accuracy> | null;
+  knowledge?: Record<string, Knowledge> | null;
+};
 export type Compare = {
   runs: {
     id: string; model: string; cut: number; agent: Score; flap: Score; original: Score; search: string; search_label: string;

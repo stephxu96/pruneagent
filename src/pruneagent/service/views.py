@@ -185,11 +185,16 @@ def run_detail(root: Path, run_id: str) -> dict:
 
 
 def run_results(root: Path, run_id: str) -> dict:
-    """Checks made after the run on text it never saw (`heldout.json`) and on question sets (`accuracy.json`)."""
+    """Checks made after the run on text it never saw (`heldout.json`), on question sets (`accuracy.json`) and on
+    general knowledge (`mmlu.json`, started on its own)."""
     d = R.RunStore.open(run_id, root).dir
     held = _read_json(d / "heldout.json")
     acc = _read_json(d / "accuracy.json")
-    out: dict = {"heldout": None, "accuracy": None}
+    mm = _read_json(d / "mmlu.json")
+    out: dict = {"heldout": None, "accuracy": None, "knowledge": None}
+    if mm:
+        out["knowledge"] = {name: {"overall": r["overall"], "groups": r.get("groups", {})}
+                            for name, r in mm["results"].items()}
     if held:
         out["heldout"] = {name: {"size_mb": r["weight_bytes"] / MB, "test_error": r["test_ppl"],
                                  "unseen_error": r["val_unseen_ppl"]}
