@@ -115,7 +115,7 @@ export function ModelsPage() {
           <div className="ready-step">
             <p className="ready-big">✓ {modelName(selected)} is ready for pruning.</p>
             <div className="actions">
-              <a className="primary" href={`#/new?model=${encodeURIComponent(selected)}`}>Prune it →</a>
+              <a className="primary" href={`#/new?model=${encodeURIComponent(selected)}`}>Prune →</a>
               <button className="secondary" onClick={restart}>Set up another model</button>
             </div>
           </div>
@@ -160,13 +160,13 @@ function ModelList({ rows, latest, onOpen }: { rows: ModelRow[]; latest: Map<str
             <span className="muted">{mb(r.size_mb)}{r.built_in ? "" : " (added by you)"}</span>
             <span className="ml-state">
               {r.ready ? (
-                <><span className="badge done">Ready ✓</span><a href={`#/new?model=${encodeURIComponent(r.id)}`}>Prune it →</a></>
+                <><span className="badge done">Ready</span><a href={`#/new?model=${encodeURIComponent(r.id)}`}>Prune →</a></>
               ) : active ? (
                 <><span className="badge running">Setting up ({Math.round((job.progress?.share ?? 0) * 100)}%)</span>
-                  <button className="small" onClick={() => onOpen(r.id)}>Show</button></>
+                  <button className="small" onClick={() => onOpen(r.id)}>Open</button></>
               ) : (
                 <><span className="badge stopped">{paused ? "Setup paused" : "Not set up"}</span>
-                  <button className="small" onClick={() => onOpen(r.id)}>{paused ? "Continue setup" : "Set up"}</button></>
+                  <button className="small" onClick={() => onOpen(r.id)}>{paused ? "Resume setup" : "Set up"}</button></>
               )}
             </span>
           </div>
@@ -265,14 +265,14 @@ function PrepareStep({ id, job, onPause, onContinue }: {
         <div className="bar"><div className="fill" style={{ width: `${Math.round((p?.share ?? 0) * 100)}%` }} /></div>
         <div className="prep-status">
           <span className="muted">
-            {job.status === "queued" ? "Waiting for the computer's graphics chip to be free"
+            {job.status === "queued" ? "Queued"
               : active ? `${Math.round((p?.share ?? 0) * 100)}% done${left ? `, ${left}` : ""}`
               : job.status === "failed" ? "Stopped with an error. See the system logs below."
-              : "Paused. Continuing picks up where it stopped."}
+              : "Paused. Resume picks up where it stopped."}
           </span>
           {active
             ? <button className="secondary" onClick={onPause}>{job.status === "running" ? "Pause" : "Cancel"}</button>
-            : <button className="primary" onClick={onContinue}>Continue setup</button>}
+            : <button className="primary" onClick={onContinue}>Resume setup</button>}
         </div>
       </div>
       <details className="raw">

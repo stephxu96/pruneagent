@@ -232,8 +232,8 @@ export const runLabel = (r: { model: string; cut: number | null }) =>
 export const stateText: Record<string, string> = {
   running: "Running",
   paused: "Paused",
-  interrupted: "Interrupted (resumable)",
-  finished: "Finished",
+  interrupted: "Interrupted",
+  finished: "Completed",
 };
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
