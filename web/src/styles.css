@@ -390,6 +390,12 @@ details > summary::before { font-size: 22px; width: 14px; color: var(--ink-2); f
 .eval-title { font-weight: 700; font-size: 17px; }
 .eval-card .badge { margin-right: 0; flex: none; }
 .bar-fill.orig { background: var(--ink-3); }
+/* in a check card: name and value on one line, the bar full width under them (cards are narrow) */
+.eval-card .bars { gap: 12px; }
+.eval-card .bar-row { grid-template-columns: 1fr auto; grid-template-areas: "name val" "track track"; row-gap: 5px; }
+.eval-card .bar-name { grid-area: name; }
+.eval-card .bar-val { grid-area: val; }
+.eval-card .bar-track { grid-area: track; height: 10px; }
 .sets table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
 .sets th, .sets td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .sets td + td, .sets th + th { text-align: right; white-space: nowrap; }
