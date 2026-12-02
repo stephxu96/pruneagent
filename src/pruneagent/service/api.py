@@ -146,10 +146,7 @@ def create_app(root: Path = REPO / "runs", repo: Path = REPO, store: W.Store | N
 
     @app.get("/api/final")
     def final() -> dict:
-        out = V.final_results(root)
-        if out is None:
-            raise HTTPException(404, "No final experiment (results/final/experiment.json, then `pruneagent db import`).")
-        return out
+        return V.final_results(root)
 
     @app.get("/api/machine")
     def this_machine() -> dict:

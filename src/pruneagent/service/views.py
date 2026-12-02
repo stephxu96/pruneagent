@@ -330,52 +330,38 @@ def _instructions(setup: dict) -> str:
     return builder.rsplit("_", 1)[-1] if builder.split(":")[-1].startswith("build_prompt_v") else "v1"
 
 
-def all_runs(root: Path) -> list[dict]:
-    """Every run with what sets it apart (model, cut, the text its keep-or-undo check judged on, search, instructions
-    version) and every check's result for its three models; tuning runs give their tuning score."""
-    out = []
+def _instructions_of(store: R.RunStore) -> str:
+    return _instructions(store.setup() or {})
+
+
+def final_results(root: Path, experiment: str = "final") -> dict:
+    """Every run, for the Results page: what sets it apart (model, cut, the text its keep-or-undo check judged on,
+    search, instructions version), quality on every check for its three models, speed and memory on each machine,
+    and how the agent cut. Plus the final experiment (`experiment` tables, edited in results/final/experiment.json
+    and brought in with `pruneagent db import`): which runs the success criteria are scored on, and the criteria."""
+    with closing(db.connect(root)) as con:
+        exp = importer.read_experiment(con, experiment) or {}
+    scored = exp.get("runs", [])
+    runs = []
     for info in R.list_runs(root):
         store = R.RunStore.open(info.run_id, root)
         s, cfg = _summary(store), store.run_config()
         tuning = evals.load_check(root, info.run_id, "tuning")
-        out.append({
-            "id": info.run_id, "model": s["model"], "cut": s["cut"], "state": s["state"], "started": s["created"],
-            "search_label": s["search_label"], "judged_on": "C4 web text" if cfg.gate_text == "c4" else "Wikipedia text",
-            "instructions": _instructions(store.setup() or {}), "rounds": s["round"],
-            "tuning_score": tuning["val_unseen_ppl"] if tuning else None,
-            "models": _models(root, info.run_id),
-        })
-    return out
-
-
-def final_results(root: Path, experiment: str = "final") -> dict | None:
-    """The final experiment (`experiment` tables; edited in results/final/experiment.json and brought in with
-    `pruneagent db import`): for each listed run, quality on every test, speed and memory on each machine, and how
-    the agent cut; plus the success criteria. None when there is none."""
-    with closing(db.connect(root)) as con:
-        exp = importer.read_experiment(con, experiment)
-    if not exp:
-        return None
-    runs = []
-    known = {info.run_id for info in R.list_runs(root)}
-    for run_id in exp.get("runs", []):
-        if run_id not in known:
-            log.warning("final results: run %s is not in %s", run_id, root)
-            continue
-        store = R.RunStore.open(run_id, root)
-        s = _summary(store)
-        models = _models(root, run_id)
         runs.append({
-            "id": run_id, "model": s["model"], "cut": s["cut"], "limit_mb": s["limit_mb"],
+            "id": info.run_id, "model": s["model"], "cut": s["cut"], "limit_mb": s["limit_mb"],
             "search_label": s["search_label"], "state": s["state"],
             "started": s["created"], "ended": s["updated"], "rounds": s["round"],
-            "models": models,
-            "speed": _speed(root, run_id),
+            "judged_on": "C4 web text" if cfg.gate_text == "c4" else "Wikipedia text",
+            "instructions": _instructions_of(store),
+            "tuning_score": tuning["val_unseen_ppl"] if tuning else None,
+            "scored": info.run_id in scored,
+            "models": _models(root, info.run_id),
+            "speed": _speed(root, info.run_id),
             "choices": _choices(store),
             "shape": _shape(store),
         })
     # the original model is the same in every run of one model: a check a run skipped for it is taken from another
-    # listed run, and the page says which
+    # run of the same model, and the page says which
     for r in runs:
         o = r["models"]["original"]
         for field in ("questions", "knowledge"):
@@ -387,8 +373,8 @@ def final_results(root: Path, experiment: str = "final") -> dict | None:
                     if field == "questions":
                         o["sets"] = donor["models"]["original"]["sets"]
                     o.setdefault("reused", {})[field] = donor["cut"]  # the cut of the run it came from
-    return {"model": exp.get("model"), "runs": sorted(runs, key=lambda r: r["cut"] or 0),
-            "criteria": exp.get("criteria", []), "criteria_run": exp.get("criteria_run"), "all_runs": all_runs(root)}
+    return {"model": exp.get("model"), "runs": runs, "criteria": exp.get("criteria", []),
+            "criteria_run": exp.get("criteria_run"), "scored_runs": scored}
 
 
 def removal_order(root: Path, run_id: str) -> dict | None:

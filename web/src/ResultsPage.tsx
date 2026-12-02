@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { api, mb, modelName, pct, stateText, type AnyRun, type Final, type FinalModel, type FinalRun } from "./lib";
+import { api, mb, modelName, pct, stateText, type Final, type FinalModel, type FinalRun } from "./lib";
 import { SET_NAMES } from "./RunPage";
 
 // The final experiment (results/final/experiment.json): PruneAgent against the standard method (FLAP) at the same
@@ -44,35 +44,40 @@ export function ResultsPage() {
   }, []);
   if (err) return <p className="error">{err}</p>;
   if (!data) return <p className="muted">Loading…</p>;
-  if (data.runs.length === 0) return <p className="muted">No final runs yet.</p>;
-  const run = data.runs.find((r) => r.id === pick) ?? data.runs[0];
+  if (data.runs.length === 0) return <p className="muted">No runs yet.</p>;
+  const measured = data.runs.filter((r) => r.models.agent.wiki_error != null && r.models.flap.wiki_error != null);
+  const run = data.runs.find((r) => r.id === pick) ?? data.runs.find((r) => r.id === data.criteria_run)
+    ?? measured[measured.length - 1] ?? data.runs[0];
+  const scoredOn = data.runs.filter((r) => r.scored);
   return (
     <div className="final">
-      <h1>Final results</h1>
+      <h1>Results</h1>
       <p className="lede">
-        {modelName(data.model)} cut to a memory limit two ways: by PruneAgent, and by the standard method (FLAP), cut
-        to the same size. Both are compared with the original model. Neither was retrained after the cut.
+        Every run: PruneAgent against the standard method (FLAP) cut to the same size, with the original model as the
+        reference. Neither method retrains the model after the cut.
       </p>
-      {data.runs.length > 1 && (
-        <div className="cut-pick" role="tablist">
-          {data.runs.map((r) => (
-            <button key={r.id} role="tab" aria-selected={r.id === run.id}
-              className={r.id === run.id ? "on" : ""} onClick={() => setPick(r.id)}>
-              {pct(r.cut)} smaller
-            </button>
-          ))}
-        </div>
-      )}
-      <Quality run={run} />
-      <Speed run={run} />
-      <HowItCut run={run} />
+      <Summary runs={measured} />
+      <AllRuns runs={data.runs} selected={run.id} onPick={setPick} />
+      <section className="detail">
+        <h2>Run detail: {modelName(run.model)}, {pct(run.cut)} smaller</h2>
+        <p className="muted">
+          {run.id}. Instructions {run.instructions}, cuts judged on {run.judged_on}, {run.search_label.toLowerCase()}.{" "}
+          <a href={`#/run/${run.id}`}>Replay it round by round →</a>
+        </p>
+        {run.models.agent.wiki_error != null ? <Quality run={run} />
+          : <p className="muted">No checks against FLAP for this run{run.tuning_score != null
+            ? ` (a tuning run: tuning score ${run.tuning_score.toFixed(2)})` : ""}.</p>}
+        <Speed run={run} />
+        <HowItCut run={run} />
+      </section>
       {data.criteria.length > 0 && (
         <section>
           <h2>Success criteria</h2>
-          {(() => {
-            const on = data.runs.find((r) => r.id === data.criteria_run);
-            return on ? <p className="muted">Scored on the {pct(on.cut)} cut.</p> : null;
-          })()}
+          {scoredOn.length > 0 && (
+            <p className="muted">
+              Scored on {scoredOn.map((r) => `${modelName(r.model)} ${pct(r.cut)} smaller (${r.id})`).join(" and ")}.
+            </p>
+          )}
           <table className="table criteria">
             <tbody>
               {data.criteria.map((c) => (
@@ -86,18 +91,72 @@ export function ResultsPage() {
           </table>
         </section>
       )}
-      <p className="note">
-        Replay this run, round by round: <a href={`#/run/${run.id}`}>open the run →</a>
-      </p>
-      <AllRuns runs={data.all_runs ?? []} />
     </div>
   );
 }
 
-// Every run we made, grouped so that only comparable runs sit together.
-function groupOf(r: AnyRun): string {
+// Across all runs: for each model and cut, how often PruneAgent or FLAP was better at the same size on Wikipedia
+// test text (the one check every run has), and the median of each.
+function Summary({ runs }: { runs: FinalRun[] }) {
+  if (runs.length === 0) return null;
+  const median = (xs: number[]) => {
+    const v = [...xs].sort((a, b) => a - b), m = Math.floor(v.length / 2);
+    return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+  };
+  const groups = new Map<string, FinalRun[]>();
+  for (const r of [...runs].sort((a, b) => b.model.localeCompare(a.model) || a.cut - b.cut)) {
+    const k = `${modelName(r.model)}|${pct(r.cut)}`;
+    groups.set(k, [...(groups.get(k) ?? []), r]);
+  }
+  const calls = runs.map((r) => errorWinner(r.models.agent.wiki_error, r.models.flap.wiki_error));
+  const agentWins = calls.filter((c) => c === "agent").length;
+  const flapRuns = runs.filter((_, i) => calls[i] === "flap");
+  return (
+    <section>
+      <h2>Across all runs</h2>
+      <p className="headline">
+        PruneAgent beat FLAP at the same size in {agentWins} of {runs.length} runs on Wikipedia text
+        {flapRuns.length > 0
+          ? `; FLAP was better in ${flapRuns.length} (${flapRuns.map((r) => `${modelName(r.model)} ${pct(r.cut)} smaller`).join(", ")}).`
+          : "."}
+      </p>
+      <table className="table summary">
+        <thead>
+          <tr>
+            <th>Model</th><th>Cut</th><th>Runs</th><th>PruneAgent better</th><th>FLAP better</th><th>Even</th>
+            <th>Median, PruneAgent vs FLAP<div className="muted">Wikipedia text, lower is better</div></th>
+          </tr>
+        </thead>
+        <tbody>
+          {[...groups.entries()].map(([k, rs]) => {
+            const [name, cut] = k.split("|");
+            const c = rs.map((r) => errorWinner(r.models.agent.wiki_error, r.models.flap.wiki_error));
+            const a = median(rs.map((r) => r.models.agent.wiki_error!));
+            const f = median(rs.map((r) => r.models.flap.wiki_error!));
+            return (
+              <tr key={k}>
+                <td>{name}</td><td>{cut} smaller</td><td>{rs.length}</td>
+                <td>{c.filter((x) => x === "agent").length}</td>
+                <td>{c.filter((x) => x === "flap").length}</td>
+                <td>{c.filter((x) => x === "tie").length}</td>
+                <td><span className={a < f ? "win" : ""}>{a.toFixed(2)}</span> vs <span className={f < a ? "win" : ""}>{f.toFixed(2)}</span></td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="muted">
+        Runs before 21 November chose their cuts on Wikipedia passages, which favours PruneAgent on Wikipedia text;
+        later runs chose on C4 web text. Tuning runs have no FLAP check and are not counted.
+      </p>
+    </section>
+  );
+}
+
+// Every run we made, grouped so that only comparable runs sit together. Clicking a row shows its detail.
+function groupOf(r: FinalRun): string {
   const name = modelName(r.model);
-  if (r.tuning_score != null && !r.models.agent.wiki_error) return `${name}: tuning runs`;
+  if (r.tuning_score != null && r.models.agent.wiki_error == null) return `${name}: tuning runs`;
   return `${name}: cuts judged on ${r.judged_on}${r.judged_on.startsWith("C4") ? " (current design)" : ""}`;
 }
 
@@ -113,9 +172,8 @@ function pair(a: number | null | undefined, f: number | null | undefined, fmt: (
   );
 }
 
-function AllRuns({ runs }: { runs: AnyRun[] }) {
-  if (runs.length === 0) return null;
-  const groups = new Map<string, AnyRun[]>();
+function AllRuns({ runs, selected, onPick }: { runs: FinalRun[]; selected: string; onPick: (id: string) => void }) {
+  const groups = new Map<string, FinalRun[]>();
   const order = [...runs].sort((x, y) => (y.model.localeCompare(x.model)) || (x.cut ?? 0) - (y.cut ?? 0)
     || x.started.localeCompare(y.started));
   for (const r of order) groups.set(groupOf(r), [...(groups.get(groupOf(r)) ?? []), r]);
@@ -126,9 +184,8 @@ function AllRuns({ runs }: { runs: AnyRun[] }) {
     <section>
       <h2>All runs</h2>
       <p className="muted">
-        Every run, PruneAgent against FLAP at the same size (bold is better). Instructions v2 and v3 were each written
-        from what the runs before them showed. Runs that judged their cuts on Wikipedia text chose them on Wikipedia
-        passages, so their Wikipedia results favour PruneAgent.
+        PruneAgent against FLAP at the same size (bold is better). Instructions v2 and v3 were each written from what
+        the runs before them showed. Select a run to see its detail below.
       </p>
       <table className="table all-runs">
         <thead>
@@ -147,9 +204,9 @@ function AllRuns({ runs }: { runs: AnyRun[] }) {
               {groups.get(k)!.map((r) => {
                 const m = r.models;
                 return (
-                  <tr key={r.id}>
+                  <tr key={r.id} className={`pick${r.id === selected ? " on" : ""}`} onClick={() => onPick(r.id)}>
                     <td>
-                      <a href={`#/run/${r.id}`}>{r.cut != null ? `${pct(r.cut)} smaller` : r.id}</a>
+                      <b>{pct(r.cut)} smaller</b>{r.scored && <span className="badge done scored">Scored</span>}
                       <div className="muted">{r.id}</div>
                     </td>
                     <td>
