@@ -488,6 +488,7 @@ pre.code { background: var(--bg); border: 1px solid var(--line); border-radius: 
 .final .all-runs tr.run-row:hover td { background: color-mix(in srgb, var(--ink) 5%, var(--panel)); }
 .final .all-runs tr.run-row.on td { background: color-mix(in srgb, var(--agent) 12%, var(--panel)); }
 .final .all-runs .scored { margin-left: 8px; font-size: 11px; }
+.final .all-runs td:first-child .muted { white-space: nowrap; }
 .final .detail { border-top: 1px solid var(--line); margin-top: 28px; padding-top: 8px; }
 .final .all-runs td .muted { font-family: inherit; }
 .final .cut-pick button { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 6px 14px; cursor: pointer; font: inherit; }

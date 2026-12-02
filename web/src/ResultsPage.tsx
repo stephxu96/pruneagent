@@ -139,7 +139,11 @@ function Summary({ runs }: { runs: FinalRun[] }) {
                 <td>{c.filter((x) => x === "agent").length}</td>
                 <td>{c.filter((x) => x === "flap").length}</td>
                 <td>{c.filter((x) => x === "tie").length}</td>
-                <td><span className={a < f ? "win" : ""}>{a.toFixed(2)}</span> vs <span className={f < a ? "win" : ""}>{f.toFixed(2)}</span></td>
+                <td>{(() => {
+                  const w = errorWinner(a, f);
+                  return <><span className={w === "agent" ? "win" : ""}>{a.toFixed(2)}</span> vs{" "}
+                    <span className={w === "flap" ? "win" : ""}>{f.toFixed(2)}</span></>;
+                })()}</td>
               </tr>
             );
           })}
@@ -160,14 +164,14 @@ function groupOf(r: FinalRun): string {
   return `${name}: cuts judged on ${r.judged_on}${r.judged_on.startsWith("C4") ? " (current design)" : ""}`;
 }
 
+// PruneAgent vs FLAP; bold only when the gap is beyond measurement noise (the same call as the detail table)
 function pair(a: number | null | undefined, f: number | null | undefined, fmt: (x: number) => string,
-              lowerBetter: boolean) {
+              call: Better | null) {
   if (a == null || f == null) return <td className="muted">Not measured</td>;
-  const agentWins = lowerBetter ? a < f : a > f;
   return (
     <td>
-      <span className={agentWins ? "win" : ""}>{fmt(a)}</span> vs{" "}
-      <span className={agentWins ? "" : "win"}>{fmt(f)}</span>
+      <span className={call === "agent" ? "win" : ""}>{fmt(a)}</span> vs{" "}
+      <span className={call === "flap" ? "win" : ""}>{fmt(f)}</span>
     </td>
   );
 }
@@ -184,7 +188,7 @@ function AllRuns({ runs, selected, onPick }: { runs: FinalRun[]; selected: strin
     <section>
       <h2>All runs</h2>
       <p className="muted">
-        PruneAgent against FLAP at the same size (bold is better). Instructions v2 and v3 were each written from what
+        PruneAgent against FLAP at the same size; bold is better, beyond measurement noise. Instructions v2 and v3 were each written from what
         the runs before them showed. Select a run to see its detail below.
       </p>
       <table className="table all-runs">
@@ -214,10 +218,10 @@ function AllRuns({ runs, selected, onPick }: { runs: FinalRun[]; selected: strin
                       {r.state !== "finished" && <div className="muted">{stateText[r.state] ?? r.state}</div>}
                       {r.tuning_score != null && <div className="muted">Tuning score {r.tuning_score.toFixed(2)}</div>}
                     </td>
-                    {pair(m.agent.wiki_error, m.flap.wiki_error, ppl, true)}
-                    {pair(m.agent.web_error, m.flap.web_error, ppl, true)}
-                    {pair(m.agent.questions?.acc, m.flap.questions?.acc, acc, false)}
-                    {pair(m.agent.knowledge?.acc, m.flap.knowledge?.acc, acc, false)}
+                    {pair(m.agent.wiki_error, m.flap.wiki_error, ppl, errorWinner(m.agent.wiki_error, m.flap.wiki_error))}
+                    {pair(m.agent.web_error, m.flap.web_error, ppl, errorWinner(m.agent.web_error, m.flap.web_error))}
+                    {pair(m.agent.questions?.acc, m.flap.questions?.acc, acc, accWinner(m.agent.questions, m.flap.questions))}
+                    {pair(m.agent.knowledge?.acc, m.flap.knowledge?.acc, acc, accWinner(m.agent.knowledge, m.flap.knowledge))}
                   </tr>
                 );
               })}
