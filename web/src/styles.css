@@ -39,6 +39,7 @@
 body { margin: 0; background: var(--bg); }
 main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 80px; }
 h1 { font-size: 30px; line-height: 1.2; margin: 8px 0 10px; letter-spacing: -0.01em; }
+.run-id { margin: -6px 0 10px; font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
 h2 { font-size: 20px; margin: 36px 0 12px; }
 p { line-height: 1.55; }
 a { color: inherit; }
