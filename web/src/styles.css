@@ -484,9 +484,9 @@ pre.code { background: var(--bg); border: 1px solid var(--line); border-radius: 
 .final .summary td + td, .final .summary th + th { text-align: right; }
 .final .summary .win { font-weight: 700; }
 .final .headline { font-size: 17px; font-weight: 600; margin: 4px 0 10px; }
-.final .all-runs tr.pick { cursor: pointer; }
-.final .all-runs tr.pick:hover td { background: color-mix(in srgb, var(--ink) 5%, var(--panel)); }
-.final .all-runs tr.pick.on td { background: color-mix(in srgb, var(--agent) 12%, var(--panel)); }
+.final .all-runs tr.run-row { cursor: pointer; }
+.final .all-runs tr.run-row:hover td { background: color-mix(in srgb, var(--ink) 5%, var(--panel)); }
+.final .all-runs tr.run-row.on td { background: color-mix(in srgb, var(--agent) 12%, var(--panel)); }
 .final .all-runs .scored { margin-left: 8px; font-size: 11px; }
 .final .detail { border-top: 1px solid var(--line); margin-top: 28px; padding-top: 8px; }
 .final .all-runs td .muted { font-family: inherit; }

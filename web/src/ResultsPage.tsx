@@ -204,7 +204,7 @@ function AllRuns({ runs, selected, onPick }: { runs: FinalRun[]; selected: strin
               {groups.get(k)!.map((r) => {
                 const m = r.models;
                 return (
-                  <tr key={r.id} className={`pick${r.id === selected ? " on" : ""}`} onClick={() => onPick(r.id)}>
+                  <tr key={r.id} className={`run-row${r.id === selected ? " on" : ""}`} onClick={() => onPick(r.id)}>
                     <td>
                       <b>{pct(r.cut)} smaller</b>{r.scored && <span className="badge done scored">Scored</span>}
                       <div className="muted">{r.id}</div>
