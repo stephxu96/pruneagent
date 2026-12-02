@@ -85,6 +85,9 @@ export type Results = {
   heldout: Record<string, Score> | null;
   accuracy: Record<string, Accuracy> | null;
   knowledge?: Record<string, Knowledge> | null;
+  // median seconds one model took in earlier checks of the same model: check -> model ("unpruned", "agent",
+  // "Baseline: FLAP") -> seconds
+  seconds_per_model?: Record<string, Record<string, number>>;
 };
 export type Compare = {
   runs: {
