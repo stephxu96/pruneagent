@@ -632,7 +632,7 @@ function EvalCard({ title, what, state, onRun, children }: {
   children: React.ReactNode;
 }) {
   const badge = { done: ["done", "Done ✓"], running: ["running", "Running"], waiting: ["", "Waiting for the Mac"],
-                  failed: ["failed", "Didn't finish"], none: ["", "Not run"] }[state];
+                  failed: ["failed", "Didn't finish"], none: ["", "Not started"] }[state];
   return (
     <div className="eval-card">
       <div className="eval-head">
