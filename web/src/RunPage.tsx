@@ -129,7 +129,7 @@ export function RunPage({ id, start = 0 }: { id: string; start?: number }) {
         <h1>{modelName(pending.params.model ?? "")}{pending.params.cut != null ? `, ${pct(pending.params.cut)} smaller` : ""}</h1>
         <p className="status">
           <span className={`badge ${pending.status === "failed" ? "failed" : ""}`}>
-            {pending.status === "queued" ? "Waiting for the Mac to be free" : pending.status === "failed" ? "Didn't start" : "Starting"}
+            {pending.status === "queued" ? "Queued" : pending.status === "failed" ? "Failed to start" : "Starting"}
           </span>
           {pending.status === "failed" && pending.reason}
         </p>
@@ -172,7 +172,7 @@ export function RunPage({ id, start = 0 }: { id: string; start?: number }) {
           {run.state === "running" && run.time_left && <>, {timeLeftText(run.time_left)}</>}
           {run.state === "running" && (
             <label className="follow">
-              <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> follow live
+              <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> Follow live
             </label>
           )}
         </p>
@@ -428,11 +428,11 @@ function RunProgress({ run, onChange }: { run: RunDetail; onChange: () => void }
     : job && job.status !== "done" ? job.steps?.[job.step ?? 0]?.name ?? "done" : "done";
   const at = Math.max(0, STAGES.findIndex((x) => x.key === stepName));
   const paused = run.state === "paused" || run.state === "interrupted" || job?.status === "stopped" || job?.status === "failed";
-  const status = job?.status === "queued" ? "Waiting for the Mac to be free"
+  const status = job?.status === "queued" ? "Queued"
     : job?.status === "failed" ? `Stopped: ${job.reason ?? "an error"}`
     : paused ? `Paused${run.reason || job?.reason ? `: ${job?.reason ?? run.reason}` : ""}`
     : run.state === "running" ? (run.time_left ? timeLeftText(run.time_left) : "Running")
-    : check?.status === "queued" ? `${STAGES[at].label}: waiting for the Mac to be free`
+    : check?.status === "queued" ? `${STAGES[at].label}: queued`
     : `${STAGES[at].label}: running${testLeft(check?.output ?? job?.output ?? "")}`;
   const act = (what: "pause" | "resume") => {
     setBusy(true);
@@ -491,7 +491,7 @@ function RunProgress({ run, onChange }: { run: RunDetail; onChange: () => void }
         <span className={paused ? "warn" : "muted"}>{status}</span>
         {check ? null : job?.status === "running" || run.state === "running"
           ? <button className="secondary" disabled={busy} onClick={() => act("pause")}>Pause</button>
-          : paused ? <button className="primary" disabled={busy} onClick={() => act("resume")}>Continue</button> : null}
+          : paused ? <button className="primary" disabled={busy} onClick={() => act("resume")}>Resume</button> : null}
       </div>
     </section>
   );
@@ -631,8 +631,8 @@ function EvalCard({ title, what, state, onRun, children }: {
   onRun: () => void;
   children: React.ReactNode;
 }) {
-  const badge = { done: ["done", "Done ✓"], running: ["running", "Running"], waiting: ["", "Waiting for the Mac"],
-                  failed: ["failed", "Didn't finish"], none: ["", "Not started"] }[state];
+  const badge = { done: ["done", "Completed"], running: ["running", "Running"], waiting: ["", "Queued"],
+                  failed: ["failed", "Failed"], none: ["", "Not started"] }[state];
   return (
     <div className="eval-card">
       <div className="eval-head">
@@ -644,7 +644,7 @@ function EvalCard({ title, what, state, onRun, children }: {
       </div>
       {state === "done" ? children
         : state === "running" ? <p className="muted">Running</p>
-        : state === "waiting" ? <p className="muted">Starts when the Mac is free.</p>
+        : state === "waiting" ? <p className="muted">Starts when the Mac is free</p>
         : <button className="secondary" onClick={onRun}>
             {state === "failed" ? "Re-run" : "Run"}
           </button>}

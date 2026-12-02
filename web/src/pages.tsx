@@ -75,7 +75,7 @@ function ActiveCard({ job, run }: { job: Job; run?: RunSummary }) {
   const toCut = run?.original_mb && run.now_mb != null ? run.original_mb - run.limit_mb : null;
   const share = run && toCut ? Math.min(1, (run.original_mb! - run.now_mb!) / toCut) : 0;
   const step = job.steps?.[job.step ?? 0]?.name ?? "run";
-  const status = job.status === "queued" ? "Waiting for the Mac to be free"
+  const status = job.status === "queued" ? "Queued"
     : job.status === "stopped" ? `Paused${job.reason ? `: ${job.reason}` : ""}` : STEP_NAMES[step] ?? "Running";
   return (
     <a className="card active" href={job.run_id ? `#/run/${job.run_id}` : "#/activity"}>
@@ -239,7 +239,7 @@ export function ActivityPage() {
             )}
             {(j.status === "stopped" || j.status === "failed") && j.kind !== "precheck" && (
               <button className="small" onClick={(e) => { e.preventDefault(); api(`/api/jobs/${j.id}/continue`, { method: "POST" }).then(refresh); }}>
-                Continue
+                Resume
               </button>
             )}
           </summary>

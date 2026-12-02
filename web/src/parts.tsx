@@ -167,8 +167,8 @@ export function jobTitle(j: Job): string {
 }
 
 export function jobOutcome(j: Job): string {
-  if (j.kind === "precheck" && j.result) return j.result.feasible ? "Feasible ✓" : "Not feasible";
+  if (j.kind === "precheck" && j.result) return j.result.feasible ? "✓ Feasible" : "✕ Not feasible";
   if (j.kind === "prepare" && j.status === "running" && j.progress) return `Running (${Math.round(j.progress.share * 100)}%)`;
-  return { queued: "Waiting", running: "Running", done: "Finished", failed: "Didn't finish", stopped: "Paused",
+  return { queued: "Queued", running: "Running", done: "Completed", failed: "Failed", stopped: "Paused",
            cancelled: "Cancelled", lost: "Interrupted" }[j.status] ?? j.status;
 }
