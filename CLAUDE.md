@@ -18,7 +18,7 @@ Where things stand (Qwen3-1.7B unless named; perplexity on Wikipedia test text, 
 
 Across all 10 runs checked against FLAP (Qwen3-0.6B and 1.7B, 10% to 30% smaller), PruneAgent matched or beat FLAP's perplexity in 9. Runs before 21 November chose their cuts on Wikipedia passages, which favours PruneAgent on Wikipedia text: say so when quoting the count.
 
-**General knowledge (MMLU) was measured only at 20% smaller.** There, the original scores 60.6% and both cut models fall to guessing level (PruneAgent 22.9%, FLAP 23.1%; guessing is 25%). Always say "at 20% smaller". It is expected: a model cut this much without retraining loses this kind of knowledge, and fine-tuning after the cut is what brings it back. Never present it as a failure of the agent; both methods land at the same level. Do not claim anything about general knowledge at 10% until it is measured (the v3 run's check is running).
+**General knowledge (MMLU, the general-knowledge test) was measured at 20% smaller and at 10% smaller (v3 run).** Original: 60.6%. At 20% smaller, both cut models fall to guessing level (PruneAgent 22.9%, FLAP 23.1%; guessing is 25%). At 10% smaller (v3 run), PruneAgent keeps more: 33.8% vs FLAP 28.1%, a gap far beyond measurement noise. Always name the cut. The drop is expected: a model cut without retraining loses this kind of knowledge, and fine-tuning after the cut is what brings it back. Never present it as a failure of the agent.
 
 Never mention a non-LLM or greedy-search baseline in any deliverable.
 
