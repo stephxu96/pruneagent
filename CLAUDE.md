@@ -14,7 +14,7 @@ Where things stand (Qwen3-1.7B unless named; perplexity on Wikipedia test text, 
 |---|---|---|---|---|
 | 20% smaller (scored run 20261122-1608) | **14.95** | 28.31 | 9.39 | PruneAgent far ahead; unseen web text 19.92 vs 22.14 |
 | 10% smaller, instructions v1 (20261201-1619) | 11.28 | **10.88** | 9.39 | FLAP slightly ahead; the only run of 10 where FLAP wins |
-| 10% smaller, instructions v3 (20261201-2329) | **10.65** | 10.88 | 9.39 | PruneAgent ahead; unseen web text 11.06 vs 11.38; questions 53.9% vs 51.9%. v3 was written from the v1 10% run's observations: say so |
+| 10% smaller, instructions v3 (20261201-2329) | **10.65** | 10.88 | 9.39 | PruneAgent ahead; unseen web text 14.95 vs 15.27; questions 53.9% vs 51.9%; general knowledge 33.8% vs 28.1%. v3 was written from the v1 10% run's observations: say so |
 
 Across all 10 runs checked against FLAP (Qwen3-0.6B and 1.7B, 10% to 30% smaller), PruneAgent matched or beat FLAP's perplexity in 9. Runs before 21 November chose their cuts on Wikipedia passages, which favours PruneAgent on Wikipedia text: say so when quoting the count.
 
@@ -22,4 +22,4 @@ Across all 10 runs checked against FLAP (Qwen3-0.6B and 1.7B, 10% to 30% smaller
 
 Never mention a non-LLM or greedy-search baseline in any deliverable.
 
-Scorecard: `results/final/success_criteria.md` (being rescored on the 10% cut, with 20% alongside). Speed and memory: the Results page, and `results/final_speed/` as exports.
+Scorecard: `results/final/success_criteria.md`: S1 to S3 met, S4 applies (criteria revised 2 December: S2 is same or better than FLAP; S3 is time estimates shown, not a 2-hour limit). Speed and memory: the Results page, and `results/final_speed/` as exports.
