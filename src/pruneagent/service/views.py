@@ -300,6 +300,54 @@ def _shape(store: R.RunStore) -> dict | None:
     return {"mlp_full": mlp, "groups_full": max((x["groups"] for x in first), default=0), "mlp_step": P.mlp_step(mlp)}
 
 
+def _models(root: Path, run_id: str) -> dict:
+    """Every check's result for the run's three models (original, agent, FLAP at the same size); None where a check
+    was not run."""
+    with closing(db.connect(root)) as con:
+        held, acc, mm = (evals.read_check(con, run_id, k) or {} for k in ("heldout", "accuracy", "mmlu"))
+    models = {}
+    for name, key in METHODS:
+        h = (held.get("results") or {}).get(key)
+        a = (acc.get("results") or {}).get(key)
+        m = (mm.get("results") or {}).get(key)
+        size = next((x["weight_bytes"] for x in (h, a, m) if x), None)
+        sets = {t: {"acc": v["acc"], "acc_stderr": v.get("acc_stderr")} for t, v in a["tasks"].items()} if a else None
+        models[name] = {
+            "size_mb": size / MB if size else None,
+            "wiki_error": h["test_ppl"] if h else None,
+            "web_error": h.get("c4_unseen_ppl") if h else None,
+            "questions": mc.weighted_accuracy(sets) if sets else None,
+            "sets": sets,
+            "knowledge": m["overall"] if m else None,
+        }
+    return models
+
+
+def _instructions(setup: dict) -> str:
+    """The agent instructions version a run used: "pruneagent.instructions:build_prompt_v3" -> "v3"; the plain
+    builder is v1."""
+    builder = (setup or {}).get("prompt_builder") or ""
+    return builder.rsplit("_", 1)[-1] if builder.split(":")[-1].startswith("build_prompt_v") else "v1"
+
+
+def all_runs(root: Path) -> list[dict]:
+    """Every run with what sets it apart (model, cut, the text its keep-or-undo check judged on, search, instructions
+    version) and every check's result for its three models; tuning runs give their tuning score."""
+    out = []
+    for info in R.list_runs(root):
+        store = R.RunStore.open(info.run_id, root)
+        s, cfg = _summary(store), store.run_config()
+        tuning = evals.load_check(root, info.run_id, "tuning")
+        out.append({
+            "id": info.run_id, "model": s["model"], "cut": s["cut"], "state": s["state"], "started": s["created"],
+            "search_label": s["search_label"], "judged_on": "C4 web text" if cfg.gate_text == "c4" else "Wikipedia text",
+            "instructions": _instructions(store.setup() or {}), "rounds": s["round"],
+            "tuning_score": tuning["val_unseen_ppl"] if tuning else None,
+            "models": _models(root, info.run_id),
+        })
+    return out
+
+
 def final_results(root: Path, experiment: str = "final") -> dict | None:
     """The final experiment (`experiment` tables; edited in results/final/experiment.json and brought in with
     `pruneagent db import`): for each listed run, quality on every test, speed and memory on each machine, and how
@@ -316,23 +364,7 @@ def final_results(root: Path, experiment: str = "final") -> dict | None:
             continue
         store = R.RunStore.open(run_id, root)
         s = _summary(store)
-        with closing(db.connect(root)) as con:
-            held, acc, mm = (evals.read_check(con, run_id, k) or {} for k in ("heldout", "accuracy", "mmlu"))
-        models = {}
-        for name, key in METHODS:
-            h = (held.get("results") or {}).get(key)
-            a = (acc.get("results") or {}).get(key)
-            m = (mm.get("results") or {}).get(key)
-            size = next((x["weight_bytes"] for x in (h, a, m) if x), None)
-            sets = {t: {"acc": v["acc"], "acc_stderr": v.get("acc_stderr")} for t, v in a["tasks"].items()} if a else None
-            models[name] = {
-                "size_mb": size / MB if size else None,
-                "wiki_error": h["test_ppl"] if h else None,
-                "web_error": h.get("c4_unseen_ppl") if h else None,
-                "questions": mc.weighted_accuracy(sets) if sets else None,
-                "sets": sets,
-                "knowledge": m["overall"] if m else None,
-            }
+        models = _models(root, run_id)
         runs.append({
             "id": run_id, "model": s["model"], "cut": s["cut"], "limit_mb": s["limit_mb"],
             "search_label": s["search_label"], "state": s["state"],
@@ -356,7 +388,7 @@ def final_results(root: Path, experiment: str = "final") -> dict | None:
                         o["sets"] = donor["models"]["original"]["sets"]
                     o.setdefault("reused", {})[field] = donor["cut"]  # the cut of the run it came from
     return {"model": exp.get("model"), "runs": sorted(runs, key=lambda r: r["cut"] or 0),
-            "criteria": exp.get("criteria", []), "criteria_run": exp.get("criteria_run")}
+            "criteria": exp.get("criteria", []), "criteria_run": exp.get("criteria_run"), "all_runs": all_runs(root)}
 
 
 def removal_order(root: Path, run_id: str) -> dict | None:

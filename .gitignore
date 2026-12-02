@@ -10,7 +10,7 @@ dist/
 # Run artifacts (kept on Drive or local disk, not in git)
 /checkpoints
 outputs/
-runs/
+/runs/
 data_cache/*
 !data_cache/manifest.json
 *.safetensors

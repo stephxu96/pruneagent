@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { api, mb, modelName, pct, type Final, type FinalModel, type FinalRun } from "./lib";
+import { Fragment, useEffect, useState } from "react";
+import { api, mb, modelName, pct, stateText, type AnyRun, type Final, type FinalModel, type FinalRun } from "./lib";
 import { SET_NAMES } from "./RunPage";
 
 // The final experiment (results/final/experiment.json): PruneAgent against the standard method (FLAP) at the same
@@ -89,7 +89,86 @@ export function ResultsPage() {
       <p className="note">
         Replay this run, round by round: <a href={`#/run/${run.id}`}>open the run →</a>
       </p>
+      <AllRuns runs={data.all_runs ?? []} />
     </div>
+  );
+}
+
+// Every run we made, grouped so that only comparable runs sit together.
+function groupOf(r: AnyRun): string {
+  const name = modelName(r.model);
+  if (r.tuning_score != null && !r.models.agent.wiki_error) return `${name}: tuning runs`;
+  return `${name}: cuts judged on ${r.judged_on}${r.judged_on.startsWith("C4") ? " (current design)" : ""}`;
+}
+
+function pair(a: number | null | undefined, f: number | null | undefined, fmt: (x: number) => string,
+              lowerBetter: boolean) {
+  if (a == null || f == null) return <td className="muted">Not measured</td>;
+  const agentWins = lowerBetter ? a < f : a > f;
+  return (
+    <td>
+      <span className={agentWins ? "win" : ""}>{fmt(a)}</span> vs{" "}
+      <span className={agentWins ? "" : "win"}>{fmt(f)}</span>
+    </td>
+  );
+}
+
+function AllRuns({ runs }: { runs: AnyRun[] }) {
+  if (runs.length === 0) return null;
+  const groups = new Map<string, AnyRun[]>();
+  const order = [...runs].sort((x, y) => (y.model.localeCompare(x.model)) || (x.cut ?? 0) - (y.cut ?? 0)
+    || x.started.localeCompare(y.started));
+  for (const r of order) groups.set(groupOf(r), [...(groups.get(groupOf(r)) ?? []), r]);
+  const keys = [...groups.keys()].sort((a, b) => Number(b.includes("current design")) - Number(a.includes("current design")));
+  const ppl = (x: number) => x.toFixed(2);
+  const acc = (x: number) => pct(x, 1);
+  return (
+    <section>
+      <h2>All runs</h2>
+      <p className="muted">
+        Every run, PruneAgent against FLAP at the same size (bold is better). Instructions v2 and v3 were each written
+        from what the runs before them showed. Runs that judged their cuts on Wikipedia text chose them on Wikipedia
+        passages, so their Wikipedia results favour PruneAgent.
+      </p>
+      <table className="table all-runs">
+        <thead>
+          <tr>
+            <th>Run</th><th>Setup</th>
+            <th>Wikipedia text<div className="muted">lower is better</div></th>
+            <th>Web text no method saw<div className="muted">lower is better</div></th>
+            <th>7 question sets<div className="muted">higher is better</div></th>
+            <th>General knowledge<div className="muted">higher is better</div></th>
+          </tr>
+        </thead>
+        <tbody>
+          {keys.map((k) => (
+            <Fragment key={k}>
+              <tr className="group"><td colSpan={6}><b>{k}</b></td></tr>
+              {groups.get(k)!.map((r) => {
+                const m = r.models;
+                return (
+                  <tr key={r.id}>
+                    <td>
+                      <a href={`#/run/${r.id}`}>{r.cut != null ? `${pct(r.cut)} smaller` : r.id}</a>
+                      <div className="muted">{r.id}</div>
+                    </td>
+                    <td>
+                      Instructions {r.instructions}, {r.search_label.toLowerCase()}
+                      {r.state !== "finished" && <div className="muted">{stateText[r.state] ?? r.state}</div>}
+                      {r.tuning_score != null && <div className="muted">Tuning score {r.tuning_score.toFixed(2)}</div>}
+                    </td>
+                    {pair(m.agent.wiki_error, m.flap.wiki_error, ppl, true)}
+                    {pair(m.agent.web_error, m.flap.web_error, ppl, true)}
+                    {pair(m.agent.questions?.acc, m.flap.questions?.acc, acc, false)}
+                    {pair(m.agent.knowledge?.acc, m.flap.knowledge?.acc, acc, false)}
+                  </tr>
+                );
+              })}
+            </Fragment>
+          ))}
+        </tbody>
+      </table>
+    </section>
   );
 }
 

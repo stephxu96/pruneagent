@@ -321,7 +321,8 @@ def import_all(root: Path | str, repo: Path | str) -> dict:
 EXPORT_FORMAT = "pruneagent-run-export"
 
 
-def export_run(root: Path | str, run_id: str, out: Path | str) -> Path:
+def export_run(root: Path | str, run_id: str, out: Path | str, *, checkpoints: bool = True,
+               model: bool = True) -> Path:
     """One run as a folder people can read and hand on: run.json (status, settings, setup), decisions.jsonl,
     plans/accepted-NNN.json, checkpoints.jsonl, one JSON per check, speed/<method>__<device>__<tag>.json, and the
     saved model (model.zip, linked when possible). `import_export` reads it back."""
@@ -333,19 +334,25 @@ def export_run(root: Path | str, run_id: str, out: Path | str) -> Path:
     out.mkdir(parents=True, exist_ok=True)
     with closing(db.connect(root)) as con:
         row = dict(con.execute("SELECT * FROM run WHERE run_id = ?", (run_id,)).fetchone())
-        checkpoints = con.execute("SELECT round, created, state FROM checkpoint WHERE run_id = ? ORDER BY seq",
-                                  (run_id,)).fetchall()
+        saved = con.execute("SELECT round, created, state FROM checkpoint WHERE run_id = ? ORDER BY seq",
+                            (run_id,)).fetchall()
         checks = {k: evals.read_check(con, run_id, k) for k in evals.CHECKS}
     for k in ("config", "setup", "now"):
         row[k] = json.loads(row[k]) if row[k] else None
+    if not checkpoints:  # the repo copy: which machine and process ran it is not needed to read the run
+        row["host"], row["pid"] = None, None
     (out / "run.json").write_text(json.dumps({"format": EXPORT_FORMAT, "version": 1, **row}, indent=1) + "\n")
     (out / "decisions.jsonl").write_text("".join(json.dumps(r) + "\n" for r in store.log_records()))
     (out / "plans").mkdir(exist_ok=True)
     for i, a in enumerate(store.accepted()):
         (out / "plans" / f"accepted-{i:03d}.json").write_text(json.dumps(R.plan_record(i, a), indent=1) + "\n")
+    if checkpoints:  # resume points: only needed to resume a stopped run
+        kept_points = [(c, json.loads(c["state"])) for c in saved]
+    else:  # the repo copy: only what the pages read from the last one (FLAP at the same size), not the whole state
+        kept_points = [(c, {k: v for k, v in json.loads(c["state"]).items() if k in ("round", "baseline")})
+                       for c in saved[-1:]]
     (out / "checkpoints.jsonl").write_text("".join(
-        json.dumps({"round": c["round"], "created": c["created"], "state": json.loads(c["state"])}) + "\n"
-        for c in checkpoints))
+        json.dumps({"round": c["round"], "created": c["created"], "state": st}) + "\n" for c, st in kept_points))
     for kind, rec in checks.items():
         if rec is not None:
             (out / f"{kind}.json").write_text(json.dumps(rec, indent=2) + "\n")
@@ -356,7 +363,7 @@ def export_run(root: Path | str, run_id: str, out: Path | str) -> Path:
             tag = rec.pop("tag")
             (out / "speed" / f"{rec['method']}__{rec['device']}__{tag}.json").write_text(json.dumps(rec, indent=2) + "\n")
     zip_file = store.dir / "model.zip"
-    if zip_file.exists() and not (out / "model.zip").exists():
+    if model and zip_file.exists() and not (out / "model.zip").exists():
         try:
             os.link(zip_file, out / "model.zip")
         except OSError:
@@ -387,7 +394,8 @@ def import_export(root: Path | str, folder: Path | str) -> str:
             con.execute("INSERT INTO kept_plan (run_id, idx, round, val_ppl, weight_bytes, plan, created) "
                         "VALUES (?, ?, ?, ?, ?, ?, ?)", (run_id, r["index"], r["round"], r["val_ppl"],
                                                          r["weight_bytes"], json.dumps(r["plan"]), db.now()))
-        for line in (folder / "checkpoints.jsonl").read_text().splitlines():
+        cp = folder / "checkpoints.jsonl"
+        for line in (cp.read_text().splitlines() if cp.exists() else []):
             if line.strip():
                 c = json.loads(line)
                 con.execute("INSERT INTO checkpoint (run_id, round, created, state) VALUES (?, ?, ?, ?)",
@@ -405,6 +413,41 @@ def import_export(root: Path | str, folder: Path | str) -> str:
     if (folder / "model.zip").exists() and not (root / run_id / "model.zip").exists():
         shutil.copy2(folder / "model.zip", root / run_id / "model.zip")
     return run_id
+
+
+REPO_RUNS = Path("results") / "runs"  # the committed copy of every run (no models, no resume points)
+
+
+def export_all(root: Path | str, out: Path | str) -> list[str]:
+    """Every finished run, as `export_run` folders without the saved model or resume points: the copy kept in the
+    repo, from which `seed` rebuilds the database."""
+    import shutil
+
+    out = Path(out)
+    done = []
+    for info in R.list_runs(root):
+        if info.state != "finished":
+            continue
+        folder = out / info.run_id
+        if folder.exists():
+            shutil.rmtree(folder)
+        export_run(root, info.run_id, folder, checkpoints=False, model=False)
+        done.append(info.run_id)
+    return done
+
+
+def seed(root: Path | str, repo: Path | str) -> dict:
+    """A database from the repo alone: every run under results/runs/, then the committed results files (speed
+    tests, FLAP curve, quick tests, damage tables, device profiles, the final experiment). Runs already in the
+    database are kept."""
+    root, repo = Path(root), Path(repo)
+    added = []
+    with closing(db.connect(root)) as con:
+        have = {r[0] for r in con.execute("SELECT run_id FROM run")}
+    for folder in sorted(p for p in (repo / REPO_RUNS).glob("*") if (p / "run.json").exists()):
+        if folder.name not in have:
+            added.append(import_export(root, folder))
+    return {**import_all(root, repo), "runs": added}
 
 
 def archive(root: Path | str) -> list[str]:

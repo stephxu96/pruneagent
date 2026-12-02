@@ -1,0 +1,227 @@
+{
+  "method": "flap",
+  "run": "20261201-1619-qwen3-1.7b-codex",
+  "model": "Qwen/Qwen3-1.7B-Base",
+  "revision": "ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+  "device": "cuda",
+  "dtype": "float16",
+  "machine": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "torch": "2.15.0",
+  "transformers": "5.23.0",
+  "created_at": "2026-12-01T23:19:56+00:00",
+  "prompt": "first 512 tokens of wikitext2_validation__qwen3-1.7b-base",
+  "device_name": "Tesla T4",
+  "flap_target_bytes": 3097034956,
+  "flap_ratio": 0.1225,
+  "flap_plan": {
+    "0": {
+      "mlp_keep": 4851,
+      "groups_keep": 8,
+      "dropped": false,
+      "wanda_sparsity": 0.0
+    },
+    "1": {
+      "mlp_keep": 3895,
+      "groups_keep": 8,
+      "dropped": false,
+      "wanda_sparsity": 0.0
+    },
+    "2": {
+      "mlp_keep": 6144,
+      "groups_keep": 8,
+      "dropped": false,
+      "wanda_sparsity": 0.0
+    },
+    "3": {
+      "mlp_keep": 5959,
+      "groups_keep": 8,
+      "dropped": false,
+      "wanda_sparsity": 0.0
+    },
+    "4": {
+      "mlp_keep": 6144,
+      "groups_keep": 8,
+      "dropped": false,
+      "wanda_sparsity": 0.0
+    },
+    "5": {
+      "mlp_keep": 4090,
+      "groups_keep": 8,
+      "dropped": false,
+      "wanda_sparsity": 0.0
+    },
+    "6": {
+      "mlp_keep": 4594,
+      "groups_keep": 8,
+      "dropped": false,
+      "wanda_sparsity": 0.0
+    },
+    "7": {
+      "mlp_keep": 6076,
+      "groups_keep": 8,
+      "dropped": false,
+      "wanda_sparsity": 0.0
+    },
+    "8": {
+      "mlp_keep": 4529,
+      "groups_keep": 8,
+      "dropped": false,
+      "wanda_sparsity": 0.0
+    },
+    "9": {
+      "mlp_keep": 6136,
+      "groups_keep": 8,
+      "dropped": false,
+      "wanda_sparsity": 0.0
+    },
+    "10": {
+      "mlp_keep": 6052,
+      "groups_keep": 8,
+      "dropped": false,
+      "wanda_sparsity": 0.0
+    },
+    "11": {
+      "mlp_keep": 5079,
+      "groups_keep": 8,
+      "dropped": false,
+      "wanda_sparsity": 0.0
+    },
+    "12": {
+      "mlp_keep": 5737,
+      "groups_keep": 8,
+      "dropped": false,
+      "wanda_sparsity": 0.0
+    },
+    "13": {
+      "mlp_keep": 4138,
+      "groups_keep": 8,
+      "dropped": false,
+      "wanda_sparsity": 0.0
+    },
+    "14": {
+      "mlp_keep": 4430,
+      "groups_keep": 8,
+      "dropped": false,
+      "wanda_sparsity": 0.0
+    },
+    "15": {
+      "mlp_keep": 4344,
+      "groups_keep": 8,
+      "dropped": false,
+      "wanda_sparsity": 0.0
+    },
+    "16": {
+      "mlp_keep": 6144,
+      "groups_keep": 8,
+      "dropped": false,
+      "wanda_sparsity": 0.0
+    },
+    "17": {
+      "mlp_keep": 4868,
+      "groups_keep": 8,
+      "dropped": false,
+      "wanda_sparsity": 0.0
+    },
+    "18": {
+      "mlp_keep": 4290,
+      "groups_keep": 8,
+      "dropped": false,
+      "wanda_sparsity": 0.0
+    },
+    "19": {
+      "mlp_keep": 6144,
+      "groups_keep": 8,
+      "dropped": false,
+      "wanda_sparsity": 0.0
+    },
+    "20": {
+      "mlp_keep": 4159,
+      "groups_keep": 8,
+      "dropped": false,
+      "wanda_sparsity": 0.0
+    },
+    "21": {
+      "mlp_keep": 4215,
+      "groups_keep": 8,
+      "dropped": false,
+      "wanda_sparsity": 0.0
+    },
+    "22": {
+      "mlp_keep": 4413,
+      "groups_keep": 7,
+      "dropped": false,
+      "wanda_sparsity": 0.0
+    },
+    "23": {
+      "mlp_keep": 6144,
+      "groups_keep": 8,
+      "dropped": false,
+      "wanda_sparsity": 0.0
+    },
+    "24": {
+      "mlp_keep": 4760,
+      "groups_keep": 8,
+      "dropped": false,
+      "wanda_sparsity": 0.0
+    },
+    "25": {
+      "mlp_keep": 5321,
+      "groups_keep": 8,
+      "dropped": false,
+      "wanda_sparsity": 0.0
+    },
+    "26": {
+      "mlp_keep": 5644,
+      "groups_keep": 8,
+      "dropped": false,
+      "wanda_sparsity": 0.0
+    },
+    "27": {
+      "mlp_keep": 6144,
+      "groups_keep": 7,
+      "dropped": false,
+      "wanda_sparsity": 0.0
+    }
+  },
+  "settings": {
+    "prompt_len": 512,
+    "batch": 1,
+    "gen": 128,
+    "decode_steps": 127,
+    "repeats": 5,
+    "warmup": 3,
+    "seed": 0,
+    "decoding": "greedy, key/value cache"
+  },
+  "parameters": 1548043264,
+  "generated_tokens": 128,
+  "peak_memory_method": "torch.cuda.max_memory_allocated (tensors only)",
+  "weight_bytes": 3096087040,
+  "prefill_tok_s": {
+    "median": 4513.347471453559,
+    "min": 4355.606777793214,
+    "max": 4653.780330752883,
+    "spread": 0.06606483432653588,
+    "runs": [
+      4519.132484382356,
+      4507.279123737833,
+      4355.606777793214,
+      4513.347471453559,
+      4653.780330752883
+    ]
+  },
+  "decode_tok_s": {
+    "median": 22.666078177700708,
+    "min": 21.395992667507723,
+    "max": 24.816092680535625,
+    "spread": 0.15089068281749143,
+    "runs": [
+      22.607035513769485,
+      22.666078177700708,
+      24.816092680535625,
+      21.395992667507723,
+      24.30424739086855
+    ]
+  },
+  "peak_memory_bytes": 3211053568
+}

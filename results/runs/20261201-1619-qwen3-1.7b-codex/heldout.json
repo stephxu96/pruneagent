@@ -1,0 +1,30 @@
+{
+  "run": "20261201-1619-qwen3-1.7b-codex",
+  "memory_limit_bytes": 3097034956,
+  "flap_target_bytes": 3097034956,
+  "unseen_val_windows": 128,
+  "c4_unseen_windows": 96,
+  "results": {
+    "unpruned": {
+      "weight_bytes": 3441149952,
+      "val_unseen_ppl": 9.866387367248535,
+      "test_ppl": 9.387895584106445,
+      "c4_unseen_ppl": 13.38298511505127,
+      "seconds": 1763.1
+    },
+    "agent": {
+      "weight_bytes": 3095176192,
+      "val_unseen_ppl": 11.865066528320312,
+      "test_ppl": 11.283102035522461,
+      "c4_unseen_ppl": 15.780620574951172,
+      "seconds": 1336.7
+    },
+    "Baseline: FLAP": {
+      "weight_bytes": 3096086528,
+      "val_unseen_ppl": 11.375591278076172,
+      "test_ppl": 10.878190994262695,
+      "c4_unseen_ppl": 15.268580436706543,
+      "seconds": 943.6
+    }
+  }
+}

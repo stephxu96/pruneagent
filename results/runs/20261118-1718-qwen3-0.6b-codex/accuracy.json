@@ -1,0 +1,89 @@
+{
+  "run": "20261118-1718-qwen3-0.6b-codex",
+  "memory_limit_bytes": 953679872,
+  "device": "mps",
+  "results": {
+    "agent": {
+      "weight_bytes": 952283648,
+      "tasks": {
+        "boolq": {
+          "acc": 0.6226299694189602,
+          "acc_norm": null,
+          "acc_stderr": 0.008477957863310022
+        },
+        "rte": {
+          "acc": 0.5270758122743683,
+          "acc_norm": null,
+          "acc_stderr": 0.030052303463143734
+        },
+        "hellaswag": {
+          "acc": 0.3269269069906393,
+          "acc_norm": 0.39006174068910576,
+          "acc_stderr": 0.00468131606444458
+        },
+        "winogrande": {
+          "acc": 0.5335438042620363,
+          "acc_norm": null,
+          "acc_stderr": 0.014020826677598101
+        },
+        "arc_easy": {
+          "acc": 0.49284511784511786,
+          "acc_norm": 0.4515993265993266,
+          "acc_stderr": 0.010258733022446362
+        },
+        "arc_challenge": {
+          "acc": 0.23037542662116042,
+          "acc_norm": 0.257679180887372,
+          "acc_stderr": 0.012304928418747618
+        },
+        "openbookqa": {
+          "acc": 0.178,
+          "acc_norm": 0.29,
+          "acc_stderr": 0.01712362218906232
+        }
+      },
+      "seconds": 1952.8
+    },
+    "Baseline: FLAP": {
+      "weight_bytes": 952162304,
+      "tasks": {
+        "boolq": {
+          "acc": 0.5850152905198777,
+          "acc_norm": null,
+          "acc_stderr": 0.008617716361921567
+        },
+        "rte": {
+          "acc": 0.5018050541516246,
+          "acc_norm": null,
+          "acc_stderr": 0.030096267148976653
+        },
+        "hellaswag": {
+          "acc": 0.27853017327225654,
+          "acc_norm": 0.29376618203545113,
+          "acc_stderr": 0.004473595650807741
+        },
+        "winogrande": {
+          "acc": 0.5019731649565904,
+          "acc_norm": null,
+          "acc_stderr": 0.014052376259225643
+        },
+        "arc_easy": {
+          "acc": 0.3127104377104377,
+          "acc_norm": 0.31102693602693604,
+          "acc_stderr": 0.009512819491443813
+        },
+        "arc_challenge": {
+          "acc": 0.20477815699658702,
+          "acc_norm": 0.23976109215017063,
+          "acc_stderr": 0.011792544338513443
+        },
+        "openbookqa": {
+          "acc": 0.15,
+          "acc_norm": 0.254,
+          "acc_stderr": 0.0159847121351649
+        }
+      },
+      "seconds": 2259.6
+    }
+  }
+}

@@ -1537,15 +1537,46 @@ def db_import_cmd(
 
 @db_app.command("export")
 def db_export_cmd(
-    run_id: Annotated[str, typer.Argument(help="The run to export.")],
-    out: Annotated[Path | None, typer.Option(help="Folder to write (default: exports/<run-id>).")] = None,
+    run_id: Annotated[str | None, typer.Argument(help="The run to export (omit with --all).")] = None,
+    out: Annotated[Path | None, typer.Option(help="Folder to write (default: exports/<run-id>; with --all: "
+                                             "results/runs).")] = None,
+    all_runs: Annotated[bool, typer.Option("--all", help="Every finished run, without saved models or resume "
+                                           "points: the copy committed to the repo.")] = False,
     root: Annotated[Path, typer.Option(help="Runs folder that holds the database.")] = Path("runs"),
 ) -> None:
     """Write one run as readable files (run.json, decisions.jsonl, plans/, each check, speed/, model.zip), to hand
-    on or archive; `pruneagent db import --folder` reads it back."""
+    on or archive; `pruneagent db import --folder` reads it back. `--all` refreshes the repo copy in results/runs."""
     from pruneagent import importer
 
+    if all_runs:
+        done = importer.export_all(root, out or importer.REPO_RUNS)
+        typer.echo(f"Exported {len(done)} runs to {out or importer.REPO_RUNS}")
+        return
+    if run_id is None:
+        typer.echo("Give a run id, or --all", err=True)
+        raise typer.Exit(1)
     typer.echo(f"Exported to {importer.export_run(root, run_id, out or Path('exports') / run_id)}")
+
+
+@db_app.command("seed")
+def db_seed_cmd(
+    root: Annotated[Path, typer.Option(help="Runs folder for the database.")] = Path("runs"),
+    repo: Annotated[Path, typer.Option(help="Project folder (results/).")] = Path("."),
+) -> None:
+    """Build the database from the repo alone (a fresh clone): every run in results/runs and the committed results
+    files. Runs already in the database are kept."""
+    from pruneagent import importer
+
+    out = importer.seed(root, repo)
+    typer.echo(f"Seeded {db_path(root)}: {len(out['runs'])} runs added; speed sittings {out['speed_sittings']}, "
+               f"input tables {out['input_tables']}, devices {out['devices']}, FLAP curves {out['flap_curves']}, "
+               f"experiment {out.get('experiment', 'unchanged')}")
+
+
+def db_path(root: Path) -> Path:
+    from pruneagent import db
+
+    return db.path(root)
 
 
 @db_app.command("backup")

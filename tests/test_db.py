@@ -106,3 +106,20 @@ def test_processes_opening_a_new_database_together_make_it_once(tmp_path):
     with ThreadPoolExecutor(8) as pool:
         assert set(pool.map(version, range(8))) == {len(db.MIGRATIONS)}
     assert db.backup(tmp_path, "test").exists()
+
+
+def test_a_fresh_clone_seeds_the_same_database_from_the_repo(finished_run, tmp_path):  # noqa: F811
+    want = responses(finished_run, tmp_path)
+    repo = tmp_path / "clone"
+    assert importer.export_all(finished_run, repo / importer.REPO_RUNS) == ["r1"]
+    out = importer.seed(repo / "runs", repo)
+    assert out["runs"] == ["r1"]
+    got = responses(repo / "runs", repo)
+
+    def without_model(x):  # the saved model is not in the repo
+        if isinstance(x, dict):
+            return {k: without_model(v) for k, v in x.items() if k not in ("has_model", "model_mb")}
+        return [without_model(v) for v in x] if isinstance(x, list) else x
+
+    assert without_model(got) == without_model(want)
+    assert importer.seed(repo / "runs", repo)["runs"] == []  # seeding again adds nothing

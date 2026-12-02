@@ -117,6 +117,17 @@ Its folder `runs/<run-id>/` holds only large files: the saved model (`model.zip`
 
 When the agent rolls back to an earlier accepted plan, the plans accepted after it are deleted.
 
+### Results in the repo, and a database from a fresh clone
+
+The database lives in `runs/`, which is not in git. The repo keeps a readable copy of every finished run in `results/runs/<run-id>/` (decision log, kept plans, every check result, speed tests; no saved models, which are gigabytes, and no resume points). With the other committed files in `results/` (FLAP across cuts, quick tests, damage tables, device profiles, the final experiment), that is everything the app shows.
+
+```
+uv run pruneagent db seed            # a fresh clone: build runs/pruneagent.sqlite from the repo, then start the app
+uv run pruneagent db export --all    # after new runs: refresh results/runs/ before committing
+```
+
+`db seed` keeps runs already in the database and can be run again. A seeded run has no saved model to download until `pruneagent save <run-id>` rebuilds it (a few minutes on the Mac).
+
 ```
 pruneagent runs              # every run: status, last round, accepted plans
 pruneagent resume            # continue the only paused run
