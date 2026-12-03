@@ -2,6 +2,44 @@
 
 An LLM agent that prunes Qwen3 to fit a memory limit you set for your device (and, optionally, a speed target) while keeping as much quality as possible. The comparison is Baseline: FLAP, an existing pruning method cut to the same memory limit: the question is whether the agent keeps more quality (perplexity and accuracy) than FLAP does. The pruned model is actually smaller and faster. Design: [`ARCHITECTURE.md`](ARCHITECTURE.md); plan: [`WORKPLAN.md`](WORKPLAN.md); decisions: [`adr/`](adr/).
 
+## Results
+
+The two scored runs, both on Qwen3-1.7B-Base. Quality is measured mainly by perplexity: how well the model predicts
+real text it has not seen, where lower is better. FLAP is the standard method, cut to the same size.
+
+**20% smaller** (run `20261122-1608`):
+
+| | Original | PruneAgent | FLAP, same size |
+|---|---|---|---|
+| Size | 3,441 MB | 2,751 MB | 2,753 MB |
+| Wikipedia test text (perplexity, lower is better) | 9.39 | **14.95** | 28.31 |
+| Web text neither method was tuned on (perplexity) | 13.38 | **19.92** | 22.14 |
+| 7 question sets (18,904 questions) | 57.9% | 45.2% | 45.5% |
+| Writing speed, Mac (M4), tokens per second | 25.0 | **30.3** | 29.2 |
+| Writing speed, Colab T4, tokens per second | 23.2 | **25.5** | 22.3 |
+
+PruneAgent's model has about half FLAP's perplexity on Wikipedia text, is ahead on web text, and level on the
+questions (the 0.3-point gap is within measurement noise). It writes text faster than the original on both machines.
+
+**10% smaller** (run `20261201-2329`, agent instructions v3):
+
+| | Original | PruneAgent | FLAP, same size |
+|---|---|---|---|
+| Size | 3,441 MB | 3,092 MB | 3,096 MB |
+| Wikipedia test text (perplexity, lower is better) | 9.39 | **10.65** | 10.88 |
+| Web text neither method was tuned on (perplexity) | 13.38 | **14.95** | 15.27 |
+| 7 question sets (18,904 questions) | 57.9% | **53.9%** | 51.9% |
+| General-knowledge test, MMLU (14,042 questions) | 60.6% | **33.8%** | 28.1% |
+
+Instructions v3 were written after an earlier 10%-smaller run (`20261201-1619`, instructions v1), where FLAP was
+slightly ahead on Wikipedia text (10.88 against 11.28).
+
+General knowledge drops for any model cut without retraining. At 20% smaller both models fall to guessing level on
+MMLU (22.9% and 23.1%, where guessing scores 25%). Fine-tuning after the cut is what brings this back.
+
+Every number is on the app's **Results** page and in [`results/final/success_criteria.md`](results/final/success_criteria.md),
+which scores the project against its four success criteria. Speed and memory figures: [`results/final_speed/`](results/final_speed/).
+
 ## Architecture
 
 ```mermaid
@@ -224,3 +262,42 @@ pruneagent limits            # how much is used now, and whether a 60-call run f
 - **`pruneagent resume`** continues after the reset time. Run before it, it stops again straight away without making a call.
 
 Until enough calls have been recorded (about 20–30), the estimate assumes each call uses 0.4% of the 5-hour allowance and 0.2% of the weekly one (measured 2026-11-16); after that it uses what the recorded calls actually used.
+
+## Credits: outside code, models, data and tools
+
+**Pruning methods.** PruneAgent's own pruning code and the FLAP comparison are adapted from published methods:
+
+- **FLAP**: An, Y., Zhao, X., Yu, T., Tang, M., Wang, J. "Fluctuation-Based Adaptive Structured Pruning for Large
+  Language Models." AAAI 2024. [arXiv:2312.11983](https://arxiv.org/abs/2312.11983). `src/pruneagent/flap*.py` and
+  `src/pruneagent/wanda_sp.py` follow the authors' code ([CASIA-IVA-Lab/FLAP](https://github.com/CASIA-IVA-Lab/FLAP),
+  commit 3bb57db, Apache-2.0), changed to fit Qwen3's layout.
+- **Wanda**: Sun, M., Liu, Z., Bair, A., Kolter, J. Z. "A Simple and Effective Pruning Approach for Large Language
+  Models." ICLR 2024. [arXiv:2306.11695](https://arxiv.org/abs/2306.11695). `src/pruneagent/wanda.py` follows the
+  authors' code ([locuslab/wanda](https://github.com/locuslab/wanda)), starting from my own earlier course lab.
+
+Related work that shaped the design is listed in [`ARCHITECTURE.md` §14](ARCHITECTURE.md).
+
+**Models.** [Qwen3-0.6B-Base](https://huggingface.co/Qwen/Qwen3-0.6B-Base) and
+[Qwen3-1.7B-Base](https://huggingface.co/Qwen/Qwen3-1.7B-Base) from the Qwen team (Apache-2.0), downloaded from the
+Hugging Face Hub.
+
+**Data.**
+
+- [C4](https://huggingface.co/datasets/allenai/c4) (English): the example text every method uses to decide what to cut,
+  and the unseen web text in the results.
+- [WikiText-2](https://huggingface.co/datasets/Salesforce/wikitext) (`wikitext-2-raw-v1`): the Wikipedia text used to
+  check each cut and to score the final models.
+- Seven question sets, BoolQ, RTE, HellaSwag, WinoGrande, ARC-Easy, ARC-Challenge and OpenBookQA, run through
+  [lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness) (EleutherAI).
+- [MMLU](https://huggingface.co/datasets/cais/mmlu): the general-knowledge test.
+
+**Libraries.** PyTorch, Hugging Face Transformers, Datasets, Accelerate and safetensors (models and data); LangGraph
+(the agent loop); lm-evaluation-harness (question sets); Pydantic and Typer (data types and the command line); FastAPI
+and Uvicorn (the tools API and app server); React, Three.js (with react-three-fiber), TypeScript and Vite (the web
+interface); matplotlib (charts); pytest and Ruff (tests and lint); uv (packaging). Exact versions are pinned in
+`uv.lock` and `web/package-lock.json`.
+
+**AI services and tools.** The agent's decisions come from OpenAI's GPT (`gpt-5.6-terra`) through the Codex CLI on a
+ChatGPT plan. GPU runs used Google Colab (T4 and A100) as well as an M4 Mac. An AI coding assistant (Claude Code)
+helped write the code, tests and documentation; I designed the system, wrote the agent's instructions, and reviewed
+and directed the work.
